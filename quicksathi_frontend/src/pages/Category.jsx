@@ -17,6 +17,7 @@ import { useLocation } from "../context/LocationContext";
 import ACCategoryPage from "./ACCategoryPage";
 import HomeSalonCategoryPage from "./HomeSalonCategoryPage";
 import CategorySpotlightBanner from "../components/CategorySpotlightBanner";
+import CategoryComingSoonView from "../components/common/CategoryComingSoonView";
 import CatalogueServiceItem from "../components/catalogue/CatalogueServiceItem";
 import CatalogueServiceModal from "../components/catalogue/CatalogueServiceModal";
 import ServiceImage from "../components/catalogue/ServiceImage";
@@ -256,6 +257,18 @@ const Category = () => {
       .catch(() => {});
   }, []);
 
+  if (loading && !category) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-white text-slate-500">
+        <div className="animate-pulse text-sm font-medium">Loading...</div>
+      </div>
+    );
+  }
+
+  if (category?.comingSoon) {
+    return <CategoryComingSoonView name={category.name} />;
+  }
+
   // Delegate AC category to ACCategoryPage for tailored multi-package experience
   if (
     category?.vertical === "AC_APPLIANCES" ||
@@ -274,14 +287,6 @@ const Category = () => {
     category?.name?.toLowerCase().includes("home salon")
   ) {
     return <HomeSalonCategoryPage category={category} />;
-  }
-
-  if (loading && !category) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-white text-slate-500">
-        <div className="animate-pulse text-sm font-medium">Loading...</div>
-      </div>
-    );
   }
 
   if (!category) {

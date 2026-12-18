@@ -106,7 +106,7 @@ async function run() {
     iconUrl: iconUrl,
     displayOrder: 9,
     active: true,
-    comingSoon: false,
+    comingSoon: true,
     subCategories: [
       {
         name: "New Home Construction",

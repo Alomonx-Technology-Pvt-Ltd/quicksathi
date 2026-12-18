@@ -85,7 +85,7 @@ const Home = () => {
         onBookNow={handleBookNow}
         style={{ backgroundColor: "#ffffff" }}
       />
-      <CategoryBannersCarousel />
+      <CategoryBannersCarousel categories={categories} />
       <AllCategoriesSection categories={categories} />
       <HomeFeaturedServices
         categories={categories}

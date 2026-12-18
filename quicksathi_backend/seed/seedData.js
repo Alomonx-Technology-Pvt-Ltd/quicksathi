@@ -229,6 +229,7 @@ const categoriesData = [
     iconUrl: "/icons/categories/home-salon.png",
     displayOrder: 5,
     active: true,
+    comingSoon: true,
     subCategories: [
       {
         name: "Hair Styling & Care",
@@ -461,6 +462,7 @@ const categoriesData = [
     iconUrl: "/icons/categories/construction.png",
     displayOrder: 9,
     active: true,
+    comingSoon: true,
     subCategories: [
       {
         name: "New Home Construction",

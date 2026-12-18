@@ -3,6 +3,7 @@ import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { Smartphone } from "lucide-react";
 import BrandLogo from "../components/common/BrandLogo";
+import loginTeamImg from "../assets/login-team.png";
 
 const Login = () => {
   const [formData, setFormData] = useState({ email: "", password: "" });
@@ -170,20 +171,26 @@ const Login = () => {
   return (
     <div className="min-h-screen lg:h-screen lg:max-h-screen flex overflow-hidden" style={{ backgroundColor: "var(--color-bg, #f8fafc)" }}>
       {/* Left: decorative lifestyle hero panel — hidden on mobile */}
-      <div className="hidden lg:flex flex-col justify-between w-1/2 relative overflow-hidden bg-slate-950 select-none">
-        {/* Crisp, high-clarity background image */}
+      <div
+        className="hidden lg:flex flex-col justify-between w-1/2 relative overflow-hidden select-none"
+        style={{
+          background:
+            "radial-gradient(circle at 50% 40%, #1d4ed8 0%, #172554 42%, #0f172a 75%, #070d1f 100%)",
+        }}
+      >
+        {/* Crisp, high-clarity 3D team showcase cutout */}
         <img
-          src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=85&w=2070&auto=format&fit=crop"
-          alt="TiptoBook Lifestyle"
-          className="absolute inset-0 w-full h-full object-cover object-center transform scale-100 transition-transform duration-700"
+          src={loginTeamImg}
+          alt="TiptoBook Service Professionals"
+          className="absolute inset-0 w-full h-full object-contain object-bottom scale-[1.04] origin-bottom transition-transform duration-700 pointer-events-none"
         />
 
-        {/* Elegant subtle dark gradient overlay: allows full photo visibility in upper/mid while providing crisp text contrast at bottom */}
+        {/* Subtle dark gradient overlay: keeps upper/mid team crisp while grounding bottom copy */}
         <div
           className="absolute inset-0"
           style={{
             background:
-              "linear-gradient(180deg, rgba(15,23,42,0.45) 0%, rgba(15,23,42,0.12) 35%, rgba(10,20,45,0.72) 70%, rgba(8,15,38,0.94) 100%)",
+              "linear-gradient(180deg, rgba(15,23,42,0.28) 0%, rgba(15,23,42,0) 24%, rgba(10,20,45,0) 56%, rgba(8,15,38,0.84) 74%, rgba(6,11,28,0.97) 100%)",
           }}
         />
 

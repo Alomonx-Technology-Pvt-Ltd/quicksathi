@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Building2 } from "lucide-react";
+import { useGuardedModalOpen } from "../../utils/comingSoon";
 
 const CONSTRUCTION_SERVICES = [
   {
@@ -66,14 +67,10 @@ const ConstructionCategoryModal = ({ isOpen: propIsOpen, onClose: propOnClose })
     setInternalOpen(false);
   };
 
-  // Listen for global open events
-  useEffect(() => {
-    const handleGlobalOpen = () => setInternalOpen(true);
-    window.addEventListener("open-construction-modal", handleGlobalOpen);
-    return () => {
-      window.removeEventListener("open-construction-modal", handleGlobalOpen);
-    };
-  }, []);
+  // Listen for global open events (blocked while category is Coming Soon)
+  useGuardedModalOpen("CONSTRUCTION", "open-construction-modal", () =>
+    setInternalOpen(true)
+  );
 
   // Close on Escape key press & prevent background body scrolling
   useEffect(() => {

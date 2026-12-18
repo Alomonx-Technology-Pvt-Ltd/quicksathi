@@ -18,6 +18,21 @@ import {
   Snowflake,
 } from "lucide-react";
 import { serviceImage } from "../content/catalogue/images";
+import { isCategoryComingSoon } from "../utils/comingSoon";
+
+const HERO_VERTICAL_BY_ID = {
+  rental: "VEHICLE_RENTAL",
+  repair: "HOUSE_SERVICES",
+  "house-services": "HOUSE_SERVICES",
+  salon: "HOME_SALON",
+  tuition: "HOME_TUITION",
+  ac: "AC_APPLIANCES",
+  weddings: "WEDDING",
+  wedding: "WEDDING",
+  help: "HOUSE_HELP",
+  painting: "PAINTING",
+  construction: "CONSTRUCTION",
+};
 
 // ── Service categories for the auto-scrolling right panel ──
 const HERO_CATEGORIES = [
@@ -208,7 +223,7 @@ const HERO_CATEGORIES = [
 const FONT_HERO = "var(--font-sans, 'Plus Jakarta Sans', 'Inter', sans-serif)";
 
 // ── Single service card for the right panel ──
-const ServiceCard = ({ cat, onNavigate }) => {
+const ServiceCard = ({ cat, onNavigate, comingSoon = false }) => {
   const Icon = cat.icon;
   return (
     <motion.div
@@ -244,22 +259,30 @@ const ServiceCard = ({ cat, onNavigate }) => {
             {cat.title}
           </span>
         </div>
-        <button
-          onClick={() => onNavigate(cat.route)}
-          className="flex items-center gap-1 text-[11px] font-semibold cursor-pointer border-none bg-transparent hover:opacity-80 transition-opacity"
-          style={{ color: cat.iconColor, fontFamily: FONT_HERO }}
-        >
-          View All <ChevronRight size={13} />
-        </button>
+        {comingSoon ? (
+          <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-rose-500 text-white">
+            Coming Soon
+          </span>
+        ) : (
+          <button
+            onClick={() => onNavigate(cat.route)}
+            className="flex items-center gap-1 text-[11px] font-semibold cursor-pointer border-none bg-transparent hover:opacity-80 transition-opacity"
+            style={{ color: cat.iconColor, fontFamily: FONT_HERO }}
+          >
+            View All <ChevronRight size={13} />
+          </button>
+        )}
       </div>
 
       {/* Services list */}
       {cat.services.map((svc, idx) => (
         <div
           key={idx}
-          className="flex items-center gap-3.5 px-5 py-3.5 hover:bg-slate-50 transition-colors cursor-pointer group"
+          className={`flex items-center gap-3.5 px-5 py-3.5 transition-colors ${
+            comingSoon ? "cursor-default" : "hover:bg-slate-50 cursor-pointer group"
+          }`}
           style={{ borderBottom: idx < cat.services.length - 1 ? "1px solid rgba(0,0,0,0.05)" : "none" }}
-          onClick={() => onNavigate(cat.route)}
+          onClick={comingSoon ? undefined : () => onNavigate(cat.route)}
         >
           <div
             className="relative flex-shrink-0 overflow-hidden"
@@ -397,6 +420,7 @@ const Hero = ({ categories, services, onBookNow }) => {
           rating: s.rating,
           thumbnail: s.img,
           categoryName: cat.title,
+          vertical: HERO_VERTICAL_BY_ID[cat.id],
           route: cat.route,
         });
       });
@@ -414,7 +438,16 @@ const Hero = ({ categories, services, onBookNow }) => {
           Array.isArray(s.tags) && s.tags.some((t) => t.toLowerCase().includes(q));
         return nameMatch || descMatch || catMatch || tagMatch;
       })
-      .slice(0, 6);
+      .slice(0, 6)
+      .map((s) => ({
+        ...s,
+        comingSoon: isCategoryComingSoon(categories, {
+          vertical: s.vertical,
+          id: s.category?._id || s.category,
+          name: s.categoryName,
+          matchKeywords: s.categoryName ? [s.categoryName.toLowerCase()] : [],
+        }),
+      }));
 
     // 2. Filter matching categories
     const catPool = [
@@ -424,6 +457,11 @@ const Hero = ({ categories, services, onBookNow }) => {
         icon: c.icon,
         bgColor: c.bgColor,
         iconColor: c.iconColor,
+        comingSoon: isCategoryComingSoon(categories, {
+          vertical: HERO_VERTICAL_BY_ID[c.id],
+          name: c.title,
+          matchKeywords: [c.title.toLowerCase()],
+        }),
       })),
       ...(categories || []).map((c) => ({
         title: c.name,
@@ -431,6 +469,7 @@ const Hero = ({ categories, services, onBookNow }) => {
         icon: null,
         bgColor: "#F1F5F9",
         iconColor: "#475569",
+        comingSoon: Boolean(c.comingSoon),
       })),
     ];
 
@@ -451,6 +490,11 @@ const Hero = ({ categories, services, onBookNow }) => {
   }, [searchQuery, services, categories]);
 
   const activeCat = HERO_CATEGORIES[activeCardIdx];
+  const isActiveHeroCatComingSoon = isCategoryComingSoon(categories, {
+    vertical: HERO_VERTICAL_BY_ID[activeCat.id],
+    name: activeCat.title,
+    matchKeywords: [activeCat.title.toLowerCase()],
+  });
 
   const handleSearch = (e) => {
     e?.preventDefault();
@@ -659,21 +703,36 @@ const Hero = ({ categories, services, onBookNow }) => {
                         Matched Categories
                       </p>
                       <div className="flex flex-wrap gap-1.5">
-                        {searchResults.categories.map((cat, i) => (
-                          <button
-                            key={i}
-                            type="button"
-                            onClick={() => {
-                              setIsFocused(false);
-                              navigate(cat.route);
-                            }}
-                            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold cursor-pointer border border-slate-200 bg-white hover:border-orange-500 hover:text-orange-600 transition-all shadow-sm"
-                            style={{ fontFamily: FONT_HERO }}
-                          >
-                            {cat.icon && <cat.icon size={13} style={{ color: cat.iconColor }} />}
-                            <span>{cat.title}</span>
-                          </button>
-                        ))}
+                        {searchResults.categories.map((cat, i) =>
+                          cat.comingSoon ? (
+                            <span
+                              key={i}
+                              aria-disabled="true"
+                              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold cursor-default border border-slate-200 bg-slate-50 text-slate-600 shadow-sm"
+                              style={{ fontFamily: FONT_HERO }}
+                            >
+                              {cat.icon && <cat.icon size={13} style={{ color: cat.iconColor }} />}
+                              <span>{cat.title}</span>
+                              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-rose-500 text-white">
+                                Coming Soon
+                              </span>
+                            </span>
+                          ) : (
+                            <button
+                              key={i}
+                              type="button"
+                              onClick={() => {
+                                setIsFocused(false);
+                                navigate(cat.route);
+                              }}
+                              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold cursor-pointer border border-slate-200 bg-white hover:border-orange-500 hover:text-orange-600 transition-all shadow-sm"
+                              style={{ fontFamily: FONT_HERO }}
+                            >
+                              {cat.icon && <cat.icon size={13} style={{ color: cat.iconColor }} />}
+                              <span>{cat.title}</span>
+                            </button>
+                          )
+                        )}
                       </div>
                     </div>
                   )}
@@ -687,17 +746,26 @@ const Hero = ({ categories, services, onBookNow }) => {
                       {searchResults.services.map((svc, idx) => (
                         <div
                           key={idx}
-                          onClick={() => {
-                            setIsFocused(false);
-                            if (svc.route) {
-                              navigate(svc.route);
-                            } else if (svc.slug || svc.id || svc._id) {
-                              navigate(`/service/${svc.slug || svc._id || svc.id}`);
-                            } else {
-                              navigate(`/services?q=${encodeURIComponent(svc.name)}`);
-                            }
-                          }}
-                          className="flex items-center justify-between px-4 py-2.5 hover:bg-orange-50/50 cursor-pointer transition-colors group"
+                          onClick={
+                            svc.comingSoon
+                              ? undefined
+                              : () => {
+                                  setIsFocused(false);
+                                  if (svc.route) {
+                                    navigate(svc.route);
+                                  } else if (svc.slug || svc.id || svc._id) {
+                                    navigate(`/service/${svc.slug || svc._id || svc.id}`);
+                                  } else {
+                                    navigate(`/services?q=${encodeURIComponent(svc.name)}`);
+                                  }
+                                }
+                          }
+                          aria-disabled={svc.comingSoon || undefined}
+                          className={`flex items-center justify-between px-4 py-2.5 transition-colors ${
+                            svc.comingSoon
+                              ? "cursor-default bg-slate-50/40"
+                              : "hover:bg-orange-50/50 cursor-pointer group"
+                          }`}
                         >
                           <div className="flex items-center gap-3 min-w-0">
                             <div className="w-10 h-10 rounded-xl overflow-hidden bg-slate-100 flex-shrink-0 border border-slate-100">
@@ -734,15 +802,23 @@ const Hero = ({ categories, services, onBookNow }) => {
                           </div>
 
                           <div className="flex items-center gap-2 flex-shrink-0 pl-3">
-                            {svc.startingPrice ? (
-                              <div className="text-right">
-                                <span className="text-xs font-bold text-slate-900 block">
-                                  &#8377;{Number(svc.startingPrice).toLocaleString("en-IN")}
-                                </span>
-                                <span className="text-[9px] text-slate-400 font-normal">onwards</span>
-                              </div>
-                            ) : null}
-                            <ChevronRight size={15} className="text-slate-300 group-hover:text-orange-600 group-hover:translate-x-0.5 transition-all" />
+                            {svc.comingSoon ? (
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500 text-white">
+                                Coming Soon
+                              </span>
+                            ) : (
+                              <>
+                                {svc.startingPrice ? (
+                                  <div className="text-right">
+                                    <span className="text-xs font-bold text-slate-900 block">
+                                      &#8377;{Number(svc.startingPrice).toLocaleString("en-IN")}
+                                    </span>
+                                    <span className="text-[9px] text-slate-400 font-normal">onwards</span>
+                                  </div>
+                                ) : null}
+                                <ChevronRight size={15} className="text-slate-300 group-hover:text-orange-600 group-hover:translate-x-0.5 transition-all" />
+                              </>
+                            )}
                           </div>
                         </div>
                       ))}
@@ -795,8 +871,8 @@ const Hero = ({ categories, services, onBookNow }) => {
             className="flex items-center gap-6 mt-6 sm:mt-7 flex-wrap"
           >
             {[
-              { value: "10K+", label: "Happy Customers" },
-              { value: "50+", label: "Expert Partners" },
+              { value: "1K+", label: "Happy Customers" },
+              { value: "5+", label: "Expert Partners" },
               { value: "4.9★", label: "Average Rating" },
             ].map((stat, i) => (
               <div key={i} className="flex flex-col">
@@ -878,6 +954,7 @@ const Hero = ({ categories, services, onBookNow }) => {
               <ServiceCard
                 key={activeCat.id}
                 cat={activeCat}
+                comingSoon={isActiveHeroCatComingSoon}
                 onNavigate={(route) => {
                   const r = (route || "").toLowerCase();
                   if (r.includes("/services/ac") || r.includes("appliance")) {
@@ -938,53 +1015,62 @@ const Hero = ({ categories, services, onBookNow }) => {
                 {activeCat.title}
               </span>
             </div>
-            <button
-              onClick={() => {
-                const r = (activeCat.route || "").toLowerCase();
-                const id = (activeCat.id || "").toLowerCase();
-                if (r.includes("/services/ac") || id.includes("ac")) {
-                  window.dispatchEvent(new CustomEvent("open-appliance-modal"));
-                  return;
-                }
-                if (id === "salon" || r.includes("salon") || r.includes("/category/25")) {
-                  window.dispatchEvent(new CustomEvent("open-salon-modal"));
-                  return;
-                }
-                if (id === "rental" || r.includes("rental") || r.includes("vehicle")) {
-                  window.dispatchEvent(new CustomEvent("open-rental-modal"));
-                  return;
-                }
-                if (id === "weddings" || r.includes("wedding")) {
-                  window.dispatchEvent(new CustomEvent("open-wedding-modal"));
-                  return;
-                }
-                if (id === "help" || r.includes("help") || r.includes("/category/20")) {
-                  window.dispatchEvent(new CustomEvent("open-help-modal"));
-                  return;
-                }
-                if (id === "house-services" || r.includes("repair") || r.includes("/category/30") || r.includes("/category/31")) {
-                  window.dispatchEvent(new CustomEvent("open-repair-modal"));
-                  return;
-                }
-                if (id === "tuition" || r.includes("tuition") || r.includes("/category/15")) {
-                  window.dispatchEvent(new CustomEvent("open-tuition-modal"));
-                  return;
-                }
-                if (id === "painting" || r.includes("painting") || r.includes("/category/35")) {
-                  window.dispatchEvent(new CustomEvent("open-painting-modal"));
-                  return;
-                }
-                if (id === "construction" || r.includes("construction") || r.includes("interior")) {
-                  window.dispatchEvent(new CustomEvent("open-construction-modal"));
-                  return;
-                }
-                navigate(activeCat.route);
-              }}
-              className="flex items-center gap-1.5 text-xs font-semibold cursor-pointer border-none bg-transparent transition-all duration-200 hover:gap-2"
-              style={{ color: "var(--color-primary)", fontFamily: FONT_HERO }}
-            >
-              Book Now <ArrowRight size={13} />
-            </button>
+            {isActiveHeroCatComingSoon ? (
+              <span
+                className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-rose-500 text-white"
+                style={{ fontFamily: FONT_HERO }}
+              >
+                Coming Soon
+              </span>
+            ) : (
+              <button
+                onClick={() => {
+                  const r = (activeCat.route || "").toLowerCase();
+                  const id = (activeCat.id || "").toLowerCase();
+                  if (r.includes("/services/ac") || id.includes("ac")) {
+                    window.dispatchEvent(new CustomEvent("open-appliance-modal"));
+                    return;
+                  }
+                  if (id === "salon" || r.includes("salon") || r.includes("/category/25")) {
+                    window.dispatchEvent(new CustomEvent("open-salon-modal"));
+                    return;
+                  }
+                  if (id === "rental" || r.includes("rental") || r.includes("vehicle")) {
+                    window.dispatchEvent(new CustomEvent("open-rental-modal"));
+                    return;
+                  }
+                  if (id === "weddings" || r.includes("wedding")) {
+                    window.dispatchEvent(new CustomEvent("open-wedding-modal"));
+                    return;
+                  }
+                  if (id === "help" || r.includes("help") || r.includes("/category/20")) {
+                    window.dispatchEvent(new CustomEvent("open-help-modal"));
+                    return;
+                  }
+                  if (id === "house-services" || r.includes("repair") || r.includes("/category/30") || r.includes("/category/31")) {
+                    window.dispatchEvent(new CustomEvent("open-repair-modal"));
+                    return;
+                  }
+                  if (id === "tuition" || r.includes("tuition") || r.includes("/category/15")) {
+                    window.dispatchEvent(new CustomEvent("open-tuition-modal"));
+                    return;
+                  }
+                  if (id === "painting" || r.includes("painting") || r.includes("/category/35")) {
+                    window.dispatchEvent(new CustomEvent("open-painting-modal"));
+                    return;
+                  }
+                  if (id === "construction" || r.includes("construction") || r.includes("interior")) {
+                    window.dispatchEvent(new CustomEvent("open-construction-modal"));
+                    return;
+                  }
+                  navigate(activeCat.route);
+                }}
+                className="flex items-center gap-1.5 text-xs font-semibold cursor-pointer border-none bg-transparent transition-all duration-200 hover:gap-2"
+                style={{ color: "var(--color-primary)", fontFamily: FONT_HERO }}
+              >
+                Book Now <ArrowRight size={13} />
+              </button>
+            )}
           </div>
 
           {/* Progress bar */}

@@ -2,6 +2,7 @@ import { useRef, useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
 import api from "../config/api";
+import { isCategoryComingSoon, usePublicCategories } from "../utils/comingSoon";
 
 // ── Only Real Working Platform Services in TiptoBook ─────────────────────────
 const CATEGORY_BANNERS = [
@@ -210,6 +211,28 @@ const BANNER_MODAL_BY_LINK = {
   "/category/painting": "open-painting-modal",
 };
 
+const BANNER_VERTICAL_BY_KEY = {
+  ac: "AC_APPLIANCES",
+  salon: "HOME_SALON",
+  rental: "VEHICLE_RENTAL",
+  weddings: "WEDDING",
+  wedding: "WEDDING",
+  help: "HOUSE_HELP",
+  repair: "HOUSE_SERVICES",
+  tuition: "HOME_TUITION",
+  painting: "PAINTING",
+  construction: "CONSTRUCTION",
+  "/services/ac": "AC_APPLIANCES",
+  "/category/home-salon": "HOME_SALON",
+  "/category/vehicle-rental": "VEHICLE_RENTAL",
+  "/category/wedding": "WEDDING",
+  "/category/house-help": "HOUSE_HELP",
+  "/category/house-services": "HOUSE_SERVICES",
+  "/category/home-tuition": "HOME_TUITION",
+  "/category/painting": "PAINTING",
+  "/category/construction": "CONSTRUCTION",
+};
+
 const DEFAULT_CAROUSEL_GRADIENT =
   "linear-gradient(90deg, rgba(8, 20, 42, 0.90) 0%, rgba(12, 30, 62, 0.75) 50%, rgba(12, 30, 62, 0.25) 80%, rgba(12, 30, 62, 0.05) 100%)";
 
@@ -237,7 +260,8 @@ const normalizeCarouselBanner = (b) => ({
   bgFallback: b.bgFallback || "#0d2b45",
 });
 
-export default function CategoryBannersCarousel() {
+export default function CategoryBannersCarousel({ categories: propCategories } = {}) {
+  const categories = usePublicCategories(propCategories);
   const scrollRef = useRef(null);
   const [banners, setBanners] = useState(() => CATEGORY_BANNERS.map(normalizeCarouselBanner));
   const [scrollProgress, setScrollProgress] = useState(0);
@@ -408,128 +432,162 @@ export default function CategoryBannersCarousel() {
               WebkitOverflowScrolling: "touch",
             }}
           >
-            {banners.map((banner, index) => (
-              <Link
-                key={banner._id || banner.id || index}
-                to={banner.link}
-                onClick={(e) => {
-                  // Only exact, known category links open a modal. Everything else navigates normally.
-                  const bId = (banner.id || "").toLowerCase();
-                  const link = (banner.link || "").toLowerCase().replace(/\/+$/, "");
-                  const eventName = BANNER_MODAL_BY_ID[bId] || BANNER_MODAL_BY_LINK[link];
-                  if (eventName) {
-                    e.preventDefault();
-                    window.dispatchEvent(new CustomEvent(eventName));
-                  }
-                }}
-                className="category-banner-card snap-start flex-shrink-0 no-underline block rounded-2xl sm:rounded-3xl overflow-hidden relative transition-shadow duration-300 hover:shadow-xl active:scale-[0.99] group"
-                style={{
-                  width: "clamp(315px, 84vw, 390px)",
-                  height: "195px",
-                  backgroundColor: banner.bgFallback || "#0d2b45",
-                  color: banner.textColor || "#ffffff",
-                  boxShadow: "0 6px 20px rgba(0,0,0,0.08)",
-                  WebkitTransform: "translateZ(0)",
-                  transform: "translateZ(0)",
-                  WebkitBackfaceVisibility: "hidden",
-                  backfaceVisibility: "hidden",
-                  contain: "paint",
-                }}
-              >
-                {/* ── Full Card Photographic Imagery (Rendered across full card) ── */}
-                <div className="absolute inset-0 overflow-hidden bg-slate-900">
-                  <img
-                    src={banner.image}
-                    alt={banner.imageAlt}
-                    loading={index < 3 ? "eager" : "lazy"}
-                    decoding="async"
-                    className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+            {banners.map((banner, index) => {
+              const bId = (banner.id || "").toLowerCase();
+              const link = (banner.link || "").toLowerCase().replace(/\/+$/, "");
+              const vertical = BANNER_VERTICAL_BY_KEY[bId] || BANNER_VERTICAL_BY_KEY[link];
+              const comingSoon = Boolean(vertical && isCategoryComingSoon(categories, { vertical }));
+
+              const cardStyle = {
+                width: "clamp(315px, 84vw, 390px)",
+                height: "195px",
+                backgroundColor: banner.bgFallback || "#0d2b45",
+                color: banner.textColor || "#ffffff",
+                boxShadow: "0 6px 20px rgba(0,0,0,0.08)",
+                WebkitTransform: "translateZ(0)",
+                transform: "translateZ(0)",
+                WebkitBackfaceVisibility: "hidden",
+                backfaceVisibility: "hidden",
+                contain: "paint",
+              };
+
+              const cardContent = (
+                <>
+                  {/* ── Full Card Photographic Imagery (Rendered across full card) ── */}
+                  <div className="absolute inset-0 overflow-hidden bg-slate-900">
+                    <img
+                      src={banner.image}
+                      alt={banner.imageAlt}
+                      loading={index < 3 ? "eager" : "lazy"}
+                      decoding="async"
+                      className={`w-full h-full object-cover ${comingSoon ? "" : "transition-transform duration-700 ease-out group-hover:scale-105"}`}
+                      style={{
+                        objectPosition: banner.imagePosition || "center right",
+                        WebkitTransform: "translateZ(0)",
+                        transform: "translateZ(0)",
+                      }}
+                    />
+                  </div>
+
+                  {/* ── Soft Semi-Transparent Tint Behind Text (Rock-solid gradient without backdrop-filter repaint glitches) ── */}
+                  <div
+                    className="absolute inset-0 pointer-events-none"
                     style={{
-                      objectPosition: banner.imagePosition || "center right",
+                      background: banner.overlayGradient,
                       WebkitTransform: "translateZ(0)",
                       transform: "translateZ(0)",
                     }}
                   />
-                </div>
 
-                {/* ── Soft Semi-Transparent Tint Behind Text (Rock-solid gradient without backdrop-filter repaint glitches) ── */}
-                <div
-                  className="absolute inset-0 pointer-events-none"
-                  style={{
-                    background: banner.overlayGradient,
-                    WebkitTransform: "translateZ(0)",
-                    transform: "translateZ(0)",
-                  }}
-                />
+                  {/* ── Left Column: Clean Text & CTA ── */}
+                  <div
+                    className="absolute inset-y-0 left-0 flex flex-col justify-between p-4 sm:p-5 z-10"
+                    style={{
+                      width: "65%",
+                      WebkitTransform: "translateZ(0)",
+                      transform: "translateZ(0)",
+                    }}
+                  >
+                    <div>
+                      {/* Badge */}
+                      {banner.badge ? (
+                        <span
+                          className="inline-block px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider mb-2"
+                          style={{
+                            backgroundColor: banner.badgeBg,
+                            color: banner.badgeColor,
+                            fontFamily: "var(--font-body)",
+                            boxShadow: "0 1px 4px rgba(0,0,0,0.2)",
+                          }}
+                        >
+                          {banner.badge}
+                        </span>
+                      ) : (
+                        <div className="h-2" />
+                      )}
 
-                {/* ── Left Column: Clean Text & CTA ── */}
-                <div
-                  className="absolute inset-y-0 left-0 flex flex-col justify-between p-4 sm:p-5 z-10"
-                  style={{
-                    width: "65%",
-                    WebkitTransform: "translateZ(0)",
-                    transform: "translateZ(0)",
-                  }}
-                >
-                  <div>
-                    {/* Badge */}
-                    {banner.badge ? (
-                      <span
-                        className="inline-block px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider mb-2"
+                      {/* Title */}
+                      <h3
+                        className="text-[15px] sm:text-base font-extrabold leading-[1.25] line-clamp-2 m-0 drop-shadow-sm"
                         style={{
-                          backgroundColor: banner.badgeBg,
-                          color: banner.badgeColor,
-                          fontFamily: "var(--font-body)",
-                          boxShadow: "0 1px 4px rgba(0,0,0,0.2)",
+                          fontFamily: "var(--font-display)",
+                          letterSpacing: "-0.01em",
+                          color: banner.textColor,
                         }}
                       >
-                        {banner.badge}
+                        {banner.title}
+                      </h3>
+
+                      {/* Subtitle */}
+                      <p
+                        className="text-[11.5px] sm:text-xs leading-snug mt-1.5 m-0 line-clamp-2 drop-shadow-xs"
+                        style={{
+                          fontFamily: "var(--font-body)",
+                          color: banner.subtitleColor,
+                        }}
+                      >
+                        {banner.subtitle}
+                      </p>
+                    </div>
+
+                    {/* Unified CTA Button / Coming Soon pill */}
+                    <div className="pt-2">
+                      <span
+                        className={`inline-flex items-center justify-center px-4 sm:px-5 py-2 rounded-xl text-xs font-bold tracking-wider uppercase ${
+                          comingSoon
+                            ? "bg-rose-500 text-white"
+                            : "transition-transform duration-200 group-hover:scale-105"
+                        }`}
+                        style={
+                          comingSoon
+                            ? { fontFamily: "var(--font-body)", boxShadow: "0 2px 10px rgba(0,0,0,0.3)" }
+                            : {
+                                fontFamily: "var(--font-body)",
+                                backgroundColor: banner.buttonBg,
+                                color: banner.buttonText,
+                                boxShadow: "0 2px 10px rgba(0,0,0,0.3)",
+                              }
+                        }
+                      >
+                        {comingSoon ? "Coming Soon" : "BOOK"}
                       </span>
-                    ) : (
-                      <div className="h-2" />
-                    )}
-
-                    {/* Title */}
-                    <h3
-                      className="text-[15px] sm:text-base font-extrabold leading-[1.25] line-clamp-2 m-0 drop-shadow-sm"
-                      style={{
-                        fontFamily: "var(--font-display)",
-                        letterSpacing: "-0.01em",
-                        color: banner.textColor,
-                      }}
-                    >
-                      {banner.title}
-                    </h3>
-
-                    {/* Subtitle */}
-                    <p
-                      className="text-[11.5px] sm:text-xs leading-snug mt-1.5 m-0 line-clamp-2 drop-shadow-xs"
-                      style={{
-                        fontFamily: "var(--font-body)",
-                        color: banner.subtitleColor,
-                      }}
-                    >
-                      {banner.subtitle}
-                    </p>
+                    </div>
                   </div>
+                </>
+              );
 
-                  {/* Unified CTA Button: always "BOOK" */}
-                  <div className="pt-2">
-                    <span
-                      className="inline-flex items-center justify-center px-4 sm:px-5 py-2 rounded-xl text-xs font-bold tracking-wider uppercase transition-transform duration-200 group-hover:scale-105"
-                      style={{
-                        fontFamily: "var(--font-body)",
-                        backgroundColor: banner.buttonBg,
-                        color: banner.buttonText,
-                        boxShadow: "0 2px 10px rgba(0,0,0,0.3)",
-                      }}
-                    >
-                      BOOK
-                    </span>
+              if (comingSoon) {
+                return (
+                  <div
+                    key={banner._id || banner.id || index}
+                    aria-disabled="true"
+                    className="category-banner-card snap-start flex-shrink-0 block rounded-2xl sm:rounded-3xl overflow-hidden relative cursor-default select-none"
+                    style={cardStyle}
+                  >
+                    {cardContent}
                   </div>
-                </div>
-              </Link>
-            ))}
+                );
+              }
+
+              return (
+                <Link
+                  key={banner._id || banner.id || index}
+                  to={banner.link}
+                  onClick={(e) => {
+                    // Only exact, known category links open a modal. Everything else navigates normally.
+                    const eventName = BANNER_MODAL_BY_ID[bId] || BANNER_MODAL_BY_LINK[link];
+                    if (eventName) {
+                      e.preventDefault();
+                      window.dispatchEvent(new CustomEvent(eventName));
+                    }
+                  }}
+                  className="category-banner-card snap-start flex-shrink-0 no-underline block rounded-2xl sm:rounded-3xl overflow-hidden relative transition-shadow duration-300 hover:shadow-xl active:scale-[0.99] group"
+                  style={cardStyle}
+                >
+                  {cardContent}
+                </Link>
+              );
+            })}
           </div>
         </div>
 

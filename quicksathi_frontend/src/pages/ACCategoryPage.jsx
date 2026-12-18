@@ -7,6 +7,8 @@ import api from "../config/api";
 import SEO from "../components/SEO";
 import { useLocation } from "../context/LocationContext";
 import CategorySpotlightBanner from "../components/CategorySpotlightBanner";
+import CategoryComingSoonView from "../components/common/CategoryComingSoonView";
+import { useVerticalComingSoon } from "../utils/comingSoon";
 import CatalogueServiceItem from "../components/catalogue/CatalogueServiceItem";
 import CatalogueServiceModal from "../components/catalogue/CatalogueServiceModal";
 import ServiceImage from "../components/catalogue/ServiceImage";
@@ -25,6 +27,8 @@ const ACCategoryPage = ({ category: propCategory }) => {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const content = useCatalogueContent();
+  const { category: verticalCategory, comingSoon: isVerticalComingSoon, loading: verticalLoading } =
+    useVerticalComingSoon(VERTICAL, propCategory);
   const {
     city,
     locality,
@@ -97,6 +101,22 @@ const ACCategoryPage = ({ category: propCategory }) => {
   const handleBookService = (service) => {
     navigate(`/booking/${service.slug || service._id}`);
   };
+
+  if (!propCategory && verticalLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-white text-slate-500">
+        <div className="animate-pulse text-sm font-medium">Loading...</div>
+      </div>
+    );
+  }
+
+  if (isVerticalComingSoon) {
+    return (
+      <CategoryComingSoonView
+        name={verticalCategory?.name || "AC & Appliances"}
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen bg-white text-slate-900 pb-20 overflow-x-hidden selection:bg-purple-100 selection:text-purple-900">

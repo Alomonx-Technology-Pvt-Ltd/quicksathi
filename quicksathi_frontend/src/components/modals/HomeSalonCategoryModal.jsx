@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Sparkles, ShieldCheck } from "lucide-react";
+import { useGuardedModalOpen } from "../../utils/comingSoon";
 
 const GENDER_OPTIONS = [
   {
@@ -42,16 +43,10 @@ const HomeSalonCategoryModal = ({ isOpen: propIsOpen, onClose: propOnClose }) =>
     setInternalOpen(false);
   };
 
-  // Listen for global open events for salon
-  useEffect(() => {
-    const handleGlobalOpen = () => setInternalOpen(true);
-    window.addEventListener("open-salon-modal", handleGlobalOpen);
-    window.addEventListener("open-home-salon-modal", handleGlobalOpen);
-    return () => {
-      window.removeEventListener("open-salon-modal", handleGlobalOpen);
-      window.removeEventListener("open-home-salon-modal", handleGlobalOpen);
-    };
-  }, []);
+  // Listen for global open events for salon (blocked while category is Coming Soon)
+  useGuardedModalOpen("HOME_SALON", ["open-salon-modal", "open-home-salon-modal"], () =>
+    setInternalOpen(true)
+  );
 
   // Close on Escape key press & prevent background body scrolling
   useEffect(() => {
@@ -115,9 +110,6 @@ const HomeSalonCategoryModal = ({ isOpen: propIsOpen, onClose: propOnClose }) =>
                     <h3 className="text-lg sm:text-xl font-bold text-slate-900 m-0 tracking-tight">
                       Home Salon & Beauty
                     </h3>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-600 border border-rose-200">
-                      Coming Soon
-                    </span>
                   </div>
                   <p className="text-[11.5px] text-slate-500 m-0 leading-none mt-0.5">
                     Certified beauticians at your doorstep

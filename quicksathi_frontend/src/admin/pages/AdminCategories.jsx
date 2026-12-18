@@ -226,6 +226,7 @@ const AdminCategories = () => {
   const handleComingSoonToggle = async (id) => {
     try {
       const { data } = await api.patch(`/admin/categories/${id}/coming-soon`);
+      clearCache();
       showMessage(data.message);
       fetchCategories();
     } catch (err) {

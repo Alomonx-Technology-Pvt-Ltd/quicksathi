@@ -13,6 +13,38 @@ import {
 import api from "../config/api";
 import SEO from "../components/SEO";
 import { useLocation as useGeoLocation } from "../context/LocationContext";
+import CategoryComingSoonView from "../components/common/CategoryComingSoonView";
+import {
+  findCategoryRecord,
+  isCategoryComingSoon,
+  usePublicCategories,
+} from "../utils/comingSoon";
+
+const POPUP_VERTICAL_BY_ID = {
+  ac: "AC_APPLIANCES",
+  rental: "VEHICLE_RENTAL",
+  weddings: "WEDDING",
+  wedding: "WEDDING",
+  repair: "HOUSE_SERVICES",
+  cctv: "HOUSE_SERVICES",
+  help: "HOUSE_HELP",
+  salon: "HOME_SALON",
+  tuition: "HOME_TUITION",
+  painting: "PAINTING",
+  construction: "CONSTRUCTION",
+};
+
+const LINK_VERTICAL_MAP = {
+  "/services/ac": "AC_APPLIANCES",
+  "/category/vehicle-rental": "VEHICLE_RENTAL",
+  "/category/wedding": "WEDDING",
+  "/category/house-services": "HOUSE_SERVICES",
+  "/category/house-help": "HOUSE_HELP",
+  "/category/home-salon": "HOME_SALON",
+  "/category/home-tuition": "HOME_TUITION",
+  "/category/painting": "PAINTING",
+  "/category/construction": "CONSTRUCTION",
+};
 
 // ── Default Banners matching Home CategoryBannersCarousel ────────────────────
 const DEFAULT_HOME_BANNERS = [
@@ -1030,7 +1062,19 @@ const Services = () => {
   }, [searchParams]);
 
   // Switch category handler — instant scroll to prevent visual content tearing/glitch
+  const categories = usePublicCategories(backendCategories);
+
+  const isPopupCategoryComingSoon = useCallback(
+    (catId) => {
+      const vertical = POPUP_VERTICAL_BY_ID[catId];
+      if (!vertical) return false;
+      return isCategoryComingSoon(categories, { vertical }, false);
+    },
+    [categories]
+  );
+
   const handleSelectCategory = (catId) => {
+    if (isPopupCategoryComingSoon(catId)) return;
     setActiveCategoryId(catId);
     setSearchQuery("");
     if (rightContentRef.current) {
@@ -1042,6 +1086,7 @@ const Services = () => {
   const activeCategory = useMemo(() => {
     return POPUP_CATEGORIES.find((c) => c.id === activeCategoryId) || POPUP_CATEGORIES[0];
   }, [activeCategoryId]);
+  const isActiveCategoryComingSoon = isPopupCategoryComingSoon(activeCategory?.id);
 
   // Real-time helper: Match item with live backend service data (slugs & links)
   const getEnrichedItem = useCallback(
@@ -1075,6 +1120,7 @@ const Services = () => {
     const seenNames = new Set();
 
     POPUP_CATEGORIES.forEach((cat) => {
+      const catComingSoon = isPopupCategoryComingSoon(cat.id);
       cat.sections.forEach((sec) => {
         sec.items.forEach((item) => {
           if (
@@ -1084,7 +1130,17 @@ const Services = () => {
           ) {
             if (!seenNames.has(item.name.toLowerCase())) {
               seenNames.add(item.name.toLowerCase());
-              results.push(getEnrichedItem(item));
+              const enriched = getEnrichedItem(item);
+              results.push(
+                catComingSoon
+                  ? {
+                      ...enriched,
+                      comingSoon: true,
+                      badge: "Coming Soon",
+                      badgeColor: "bg-rose-500 text-white",
+                    }
+                  : enriched
+              );
             }
           }
         });
@@ -1098,9 +1154,17 @@ const Services = () => {
         !seenNames.has(s.name.toLowerCase())
       ) {
         seenNames.add(s.name.toLowerCase());
+        const matchedCat = findCategoryRecord(categories, {
+          id: s.category?._id || s.category,
+          name: s.categoryName,
+        });
+        const svcComingSoon = Boolean(matchedCat?.comingSoon);
         results.push({
           id: s._id || s.slug,
           name: s.name,
+          comingSoon: svcComingSoon,
+          badge: svcComingSoon ? "Coming Soon" : undefined,
+          badgeColor: svcComingSoon ? "bg-rose-500 text-white" : undefined,
           image: s.thumbnail || s.bannerImage || "/icons/appliances/ac-repair.jpg",
           fallbackIcon: "/icons/appliances/ac-repair.png",
           destinationUrl: s.name?.toLowerCase().includes("car") ? `/product/${s.slug}` : `/service/${s.slug}`,
@@ -1109,7 +1173,7 @@ const Services = () => {
     });
 
     return results;
-  }, [searchQuery, backendServices, getEnrichedItem]);
+  }, [searchQuery, backendServices, getEnrichedItem, isPopupCategoryComingSoon, categories]);
 
   // Focus input when search bar opens
   useEffect(() => {
@@ -1252,17 +1316,22 @@ const Services = () => {
         >
           <div className="flex flex-col py-1.5">
             {POPUP_CATEGORIES.map((cat) => {
-              const isActive = cat.id === activeCategoryId && !searchQuery;
+              const catComingSoon = isPopupCategoryComingSoon(cat.id);
+              const isActive = !catComingSoon && cat.id === activeCategoryId && !searchQuery;
 
               return (
                 <button
                   key={cat.id}
                   type="button"
+                  disabled={catComingSoon}
+                  aria-disabled={catComingSoon || undefined}
                   onClick={() => handleSelectCategory(cat.id)}
-                  className={`group relative w-full py-2.5 sm:py-3 px-1.5 flex flex-col items-center justify-center gap-1.5 transition-all text-center border-0 cursor-pointer ${
-                    isActive
-                      ? "bg-white shadow-xs font-semibold text-blue-600"
-                      : "bg-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-200/50 font-medium"
+                  className={`group relative w-full py-2.5 sm:py-3 px-1.5 flex flex-col items-center justify-center gap-1.5 transition-all text-center border-0 ${
+                    catComingSoon
+                      ? "bg-transparent text-slate-500 cursor-default font-medium"
+                      : isActive
+                      ? "bg-white shadow-xs font-semibold text-blue-600 cursor-pointer"
+                      : "bg-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-200/50 font-medium cursor-pointer"
                   }`}
                 >
                   {/* Stable Active Indicator Bar — zero flicker across renders */}
@@ -1274,12 +1343,19 @@ const Services = () => {
 
                   {/* Category Thumbnail Container (Circle / Soft Rounded Square) */}
                   <div
-                    className={`w-11 h-11 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center p-1.5 transition-all duration-200 ${
-                      isActive
+                    className={`relative w-11 h-11 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center p-1.5 transition-all duration-200 ${
+                      catComingSoon
+                        ? "bg-white/95 border border-slate-200/70 shadow-2xs"
+                        : isActive
                         ? "bg-blue-50 text-blue-600 scale-105 shadow-xs border border-blue-200/50"
                         : "bg-white/95 border border-slate-200/70 shadow-2xs group-hover:scale-102"
                     }`}
                   >
+                    {catComingSoon && (
+                      <span className="absolute -top-1.5 -right-1 text-[7px] font-bold px-1 py-0.5 rounded-full bg-rose-500 text-white shadow-xs z-10 pointer-events-none whitespace-nowrap">
+                        Coming Soon
+                      </span>
+                    )}
                     {cat.isCustomIcon ? (
                       <ForYouBagIcon />
                     ) : cat.iconUrl ? (
@@ -1357,47 +1433,78 @@ const Services = () => {
                 </div>
               ) : (
                 <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 gap-2 sm:gap-3.5 md:gap-4.5">
-                  {searchResults.map((item) => (
-                    <Link
-                      key={item.id}
-                      to={item.destinationUrl}
-                      className="group flex flex-col items-center text-center p-1.5 sm:p-2 rounded-2xl bg-transparent hover:bg-slate-50/80 transition-colors duration-150 cursor-pointer outline-none relative border-0 no-underline w-full"
-                    >
-                      {/* Clean High-res Image / Icon Thumbnail */}
-                      <div className="relative w-16 h-16 sm:w-20 sm:h-20 flex items-center justify-center shrink-0 aspect-square">
-                        {item.badge && (
-                          <span
-                            className={`absolute -top-1 -right-1.5 text-[8.5px] sm:text-[9px] font-bold px-1.5 py-0.5 rounded-full ${
-                              item.badgeColor || "bg-blue-600 text-white"
-                            } tracking-wide shadow-xs z-10 pointer-events-none whitespace-nowrap`}
-                          >
-                            {item.badge}
-                          </span>
-                        )}
-                        <img
-                          src={item.image || item.icon}
-                          alt={item.name}
-                          loading="lazy"
-                          decoding="async"
-                          draggable="false"
-                          className="w-full h-full object-cover rounded-2xl drop-shadow-xs group-hover:scale-108 transition-transform duration-200 ease-out select-none pointer-events-none"
-                          onError={(e) => {
-                            e.currentTarget.onerror = null;
-                            e.currentTarget.src = item.fallbackIcon || "/icons/categories/house-help.png";
-                          }}
-                        />
-                      </div>
+                  {searchResults.map((item) => {
+                    const cardInner = (
+                      <>
+                        {/* Clean High-res Image / Icon Thumbnail */}
+                        <div className="relative w-16 h-16 sm:w-20 sm:h-20 flex items-center justify-center shrink-0 aspect-square">
+                          {item.badge && (
+                            <span
+                              className={`absolute -top-1 -right-1.5 text-[8.5px] sm:text-[9px] font-bold px-1.5 py-0.5 rounded-full ${
+                                item.badgeColor || "bg-blue-600 text-white"
+                              } tracking-wide shadow-xs z-10 pointer-events-none whitespace-nowrap`}
+                            >
+                              {item.badge}
+                            </span>
+                          )}
+                          <img
+                            src={item.image || item.icon}
+                            alt={item.name}
+                            loading="lazy"
+                            decoding="async"
+                            draggable="false"
+                            className={`w-full h-full object-cover rounded-2xl drop-shadow-xs ${
+                              item.comingSoon ? "" : "group-hover:scale-108 transition-transform duration-200 ease-out"
+                            } select-none pointer-events-none`}
+                            onError={(e) => {
+                              e.currentTarget.onerror = null;
+                              e.currentTarget.src = item.fallbackIcon || "/icons/categories/house-help.png";
+                            }}
+                          />
+                        </div>
 
-                      {/* Title */}
-                      <span className="mt-2 text-[11px] sm:text-[12px] font-semibold text-slate-800 group-hover:text-blue-600 leading-snug line-clamp-2 transition-colors duration-150 text-center">
-                        {item.name}
-                      </span>
-                    </Link>
-                  ))}
+                        {/* Title */}
+                        <span
+                          className={`mt-2 text-[11px] sm:text-[12px] font-semibold text-slate-800 ${
+                            item.comingSoon ? "" : "group-hover:text-blue-600 transition-colors duration-150"
+                          } leading-snug line-clamp-2 text-center`}
+                        >
+                          {item.name}
+                        </span>
+                      </>
+                    );
+
+                    if (item.comingSoon) {
+                      return (
+                        <div
+                          key={item.id}
+                          aria-disabled="true"
+                          className="flex flex-col items-center text-center p-1.5 sm:p-2 rounded-2xl bg-transparent cursor-default select-none w-full"
+                        >
+                          {cardInner}
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <Link
+                        key={item.id}
+                        to={item.destinationUrl}
+                        className="group flex flex-col items-center text-center p-1.5 sm:p-2 rounded-2xl bg-transparent hover:bg-slate-50/80 transition-colors duration-150 cursor-pointer outline-none relative border-0 no-underline w-full"
+                      >
+                        {cardInner}
+                      </Link>
+                    );
+                  })}
                 </div>
               )}
             </div>
           ) : (
+            isActiveCategoryComingSoon ? (
+            <div className="w-full pb-10">
+              <CategoryComingSoonView compact name={activeCategory.name} />
+            </div>
+            ) : (
             /* STANDARD CATEGORY VIEW */
             <div className="w-full pb-10">
               {/* Category Spotlight Header (Rich, clean presentation for selected vertical) */}
@@ -1471,62 +1578,92 @@ const Services = () => {
                     className="flex gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory py-1"
                     style={{ WebkitOverflowScrolling: "touch" }}
                   >
-                    {carouselBanners.map((banner, bIdx) => (
-                      <Link
-                        key={banner._id || banner.id || bIdx}
-                        to={banner.link || "/services"}
-                        className="promo-banner-slide snap-start shrink-0 rounded-2xl overflow-hidden relative no-underline block transition-transform hover:scale-[1.01] active:scale-[0.99] shadow-xs"
-                        style={{
-                          width: "clamp(260px, 48vw, 360px)",
-                          height: "140px",
-                          backgroundColor: banner.bgFallback || "#0d2b45",
-                        }}
-                      >
-                        {/* Background Image */}
-                        <img
-                          src={banner.image}
-                          alt={banner.title}
-                          className="absolute inset-0 w-full h-full object-cover"
-                          onError={(e) => {
-                            e.currentTarget.style.display = "none";
-                          }}
-                        />
-                        {/* Gradient Scrim */}
-                        <div
-                          className="absolute inset-0"
-                          style={{
-                            background:
-                              "linear-gradient(90deg, rgba(10,25,50,0.92) 0%, rgba(10,25,50,0.72) 58%, rgba(10,25,50,0.2) 100%)",
-                          }}
-                        />
+                    {carouselBanners.map((banner, bIdx) => {
+                      const bId = (banner.id || "").toLowerCase();
+                      const bLink = (banner.link || "").toLowerCase().replace(/\/+$/, "");
+                      const bannerVertical = POPUP_VERTICAL_BY_ID[bId] || LINK_VERTICAL_MAP[bLink];
+                      const bannerComingSoon = Boolean(
+                        bannerVertical && isCategoryComingSoon(categories, { vertical: bannerVertical }, false)
+                      );
+                      const bannerStyle = {
+                        width: "clamp(260px, 48vw, 360px)",
+                        height: "140px",
+                        backgroundColor: banner.bgFallback || "#0d2b45",
+                      };
+                      const bannerInner = (
+                        <>
+                          {/* Background Image */}
+                          <img
+                            src={banner.image}
+                            alt={banner.title}
+                            className="absolute inset-0 w-full h-full object-cover"
+                            onError={(e) => {
+                              e.currentTarget.style.display = "none";
+                            }}
+                          />
+                          {/* Gradient Scrim */}
+                          <div
+                            className="absolute inset-0"
+                            style={{
+                              background:
+                                "linear-gradient(90deg, rgba(10,25,50,0.92) 0%, rgba(10,25,50,0.72) 58%, rgba(10,25,50,0.2) 100%)",
+                            }}
+                          />
 
-                        {/* Content text overlay */}
-                        <div className="relative z-10 p-3.5 h-full flex flex-col justify-between text-white">
-                          <div>
-                            {banner.badge && (
-                              <span className="inline-block px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-white/20 backdrop-blur-sm text-white mb-1.5">
-                                {banner.badge}
+                          {/* Content text overlay */}
+                          <div className="relative z-10 p-3.5 h-full flex flex-col justify-between text-white">
+                            <div>
+                              {banner.badge && (
+                                <span className="inline-block px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-white/20 backdrop-blur-sm text-white mb-1.5">
+                                  {banner.badge}
+                                </span>
+                              )}
+                              <h3 className="text-xs sm:text-sm font-bold text-white line-clamp-1 m-0 leading-tight">
+                                {banner.title}
+                              </h3>
+                              <p className="text-[10px] text-white/80 line-clamp-1 mt-0.5 m-0">
+                                {banner.subtitle}
+                              </p>
+                            </div>
+
+                            <div className="flex items-center justify-between">
+                              <span
+                                className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider text-white shadow-xs ${
+                                  bannerComingSoon ? "bg-rose-500" : ""
+                                }`}
+                                style={bannerComingSoon ? undefined : { backgroundColor: banner.buttonBg || "#0284c7" }}
+                              >
+                                {bannerComingSoon ? "Coming Soon" : `${banner.cta || "BOOK"} →`}
                               </span>
-                            )}
-                            <h3 className="text-xs sm:text-sm font-bold text-white line-clamp-1 m-0 leading-tight">
-                              {banner.title}
-                            </h3>
-                            <p className="text-[10px] text-white/80 line-clamp-1 mt-0.5 m-0">
-                              {banner.subtitle}
-                            </p>
+                            </div>
                           </div>
+                        </>
+                      );
 
-                          <div className="flex items-center justify-between">
-                            <span
-                              className="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider text-white shadow-xs"
-                              style={{ backgroundColor: banner.buttonBg || "#0284c7" }}
-                            >
-                              {banner.cta || "BOOK"} →
-                            </span>
+                      if (bannerComingSoon) {
+                        return (
+                          <div
+                            key={banner._id || banner.id || bIdx}
+                            aria-disabled="true"
+                            className="promo-banner-slide snap-start shrink-0 rounded-2xl overflow-hidden relative block shadow-xs cursor-default select-none"
+                            style={bannerStyle}
+                          >
+                            {bannerInner}
                           </div>
-                        </div>
-                      </Link>
-                    ))}
+                        );
+                      }
+
+                      return (
+                        <Link
+                          key={banner._id || banner.id || bIdx}
+                          to={banner.link || "/services"}
+                          className="promo-banner-slide snap-start shrink-0 rounded-2xl overflow-hidden relative no-underline block transition-transform hover:scale-[1.01] active:scale-[0.99] shadow-xs"
+                          style={bannerStyle}
+                        >
+                          {bannerInner}
+                        </Link>
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -1617,6 +1754,7 @@ const Services = () => {
                 )}
               </div>
             </div>
+            )
           )}
         </main>
       </div>
