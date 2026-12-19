@@ -33,7 +33,7 @@
       },
       {
         "question": "Do I need to pay an advance?",
-        "answer": "Yes, a part payment confirms the car. Pay the balance online via Razorpay or in cash after the event."
+        "answer": "No. The booking confirms the car. Pay the driver in cash after the event; the final fare adds any extra km at the package rate."
       },
       {
         "question": "Who pays tolls and parking?",
@@ -50,35 +50,45 @@
         "price": 4499,
         "features": [
           "Dzire/Amaze/Aura-class sedan, ribbon + artificial/mixed flower decoration, driver, fuel, 8 hr/80 km"
-        ]
+        ],
+        "includedKm": 80,
+        "extraKmRate": 12
       },
       {
         "title": "SUV Baraat Car — Innova Crysta",
         "price": 7499,
         "features": [
           "Innova Crysta / Ertiga-class, fresh-flower front + bonnet decoration, driver, fuel, 8 hr/80 km"
-        ]
+        ],
+        "includedKm": 80,
+        "extraKmRate": 18
       },
       {
         "title": "SUV Baraat Car — Ertiga",
         "price": 5999,
         "features": [
           "Innova Crysta / Ertiga-class, fresh-flower front + bonnet decoration, driver, fuel, 8 hr/80 km"
-        ]
+        ],
+        "includedKm": 80,
+        "extraKmRate": 15
       },
       {
         "title": "Premium SUV",
         "price": 11499,
         "features": [
           "Toyota Fortuner, full fresh-flower decoration, driver, fuel, 8 hr/80 km"
-        ]
+        ],
+        "includedKm": 80,
+        "extraKmRate": 25
       },
       {
         "title": "Luxury Car",
         "price": 19999,
         "features": [
           "Mercedes E-Class / BMW 5 Series / Audi A6 (subject to vendor availability in Patna), premium decoration, 8 hr/80 km"
-        ]
+        ],
+        "includedKm": 80,
+        "extraKmRate": 45
       }
     ]
   },
@@ -124,7 +134,7 @@
       },
       {
         "question": "Can I pay in cash?",
-        "answer": "Yes. Pay online via Razorpay when booking or in cash to the driver at the end of the trip."
+        "answer": "Yes. Rentals are paid in cash to the driver at the end of the trip, once the final fare is confirmed."
       }
     ],
     "packages": [
@@ -133,105 +143,135 @@
         "price": 1199,
         "features": [
           "4 hr / 40 km, AC sedan (Ertiga/Innova +₹600)"
-        ]
+        ],
+        "includedKm": 40,
+        "extraKmRate": 12
       },
       {
         "title": "City Full Day — Sedan",
         "price": 1849,
         "features": [
           "8 hr / 80 km"
-        ]
+        ],
+        "includedKm": 80,
+        "extraKmRate": 12
       },
       {
         "title": "City Full Day — Ertiga",
         "price": 2599,
         "features": [
           "8 hr / 80 km"
-        ]
+        ],
+        "includedKm": 80,
+        "extraKmRate": 15
       },
       {
         "title": "City Full Day — Innova",
         "price": 2899,
         "features": [
           "8 hr / 80 km"
-        ]
+        ],
+        "includedKm": 80,
+        "extraKmRate": 16
       },
       {
         "title": "City Full Day — Innova Crysta",
         "price": 3099,
         "features": [
           "8 hr / 80 km"
-        ]
+        ],
+        "includedKm": 80,
+        "extraKmRate": 18
       },
       {
         "title": "Airport / Station Transfer — Sedan",
         "price": 649,
         "features": [
           "One-way drop or pickup within Patna city (up to 15 km), meet at arrival gate"
-        ]
+        ],
+        "includedKm": 15,
+        "extraKmRate": 12
       },
       {
         "title": "Airport / Station Transfer — SUV",
         "price": 999,
         "features": [
           "One-way drop or pickup within Patna city (up to 15 km), meet at arrival gate"
-        ]
+        ],
+        "includedKm": 15,
+        "extraKmRate": 16
       },
       {
         "title": "Outstation (round trip) — Sedan",
-        "price": 12,
+        "price": 3000,
         "features": [
-          "Billed per km, minimum 250 km per calendar day, driver allowance extra"
-        ]
+          "250 km included (one day's minimum), then ₹12/km; driver allowance extra"
+        ],
+        "includedKm": 250,
+        "extraKmRate": 12
       },
       {
         "title": "Outstation (round trip) — Ertiga",
-        "price": 15,
+        "price": 3750,
         "features": [
-          "Billed per km, minimum 250 km per calendar day, driver allowance extra"
-        ]
+          "250 km included (one day's minimum), then ₹15/km; driver allowance extra"
+        ],
+        "includedKm": 250,
+        "extraKmRate": 15
       },
       {
         "title": "Outstation (round trip) — Innova",
-        "price": 16,
+        "price": 4000,
         "features": [
-          "Billed per km, minimum 250 km per calendar day, driver allowance extra"
-        ]
+          "250 km included (one day's minimum), then ₹16/km; driver allowance extra"
+        ],
+        "includedKm": 250,
+        "extraKmRate": 16
       },
       {
         "title": "Outstation (round trip) — Innova Crysta",
-        "price": 18,
+        "price": 4500,
         "features": [
-          "Billed per km, minimum 250 km per calendar day, driver allowance extra"
-        ]
+          "250 km included (one day's minimum), then ₹18/km; driver allowance extra"
+        ],
+        "includedKm": 250,
+        "extraKmRate": 18
       },
       {
         "title": "Outstation (round trip) — Tempo Traveller 12-seat",
-        "price": 26,
+        "price": 6500,
         "features": [
-          "Billed per km, minimum 250 km per calendar day, driver allowance extra"
-        ]
+          "250 km included (one day's minimum), then ₹26/km; driver allowance extra"
+        ],
+        "includedKm": 250,
+        "extraKmRate": 26
       },
       {
         "title": "Outstation one-way drop — Sedan",
-        "price": 12,
+        "price": 1200,
         "features": [
-          "Per km, one way only"
-        ]
+          "100 km included, then ₹12/km; one way only"
+        ],
+        "includedKm": 100,
+        "extraKmRate": 12
       },
       {
         "title": "Outstation one-way drop — Ertiga",
-        "price": 14,
+        "price": 1400,
         "features": [
-          "Per km, one way only"
-        ]
+          "100 km included, then ₹14/km; one way only"
+        ],
+        "includedKm": 100,
+        "extraKmRate": 14
       },
       {
         "title": "Outstation one-way drop — Innova",
-        "price": 17,
+        "price": 1700,
         "features": [
-          "Per km, one way only"
-        ]
+          "100 km included, then ₹17/km; one way only"
+        ],
+        "includedKm": 100,
+        "extraKmRate": 17
       }
     ]
   },

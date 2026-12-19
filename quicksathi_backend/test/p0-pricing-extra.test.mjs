@@ -36,7 +36,8 @@ test("WP-3: the package is chosen by index or title, price is the catalog price"
 test("WP-3: rental price uses the stored per-km rate, not a client rate", async () => {
   const user = await s.createUser();
   const service = await s.createService({ price: 100 });
-  await s.db.collection("services").updateOne({ _id: service._id }, { $set: { serviceMode: "RENTAL", perKmRate: 20 } });
+  // A rental without packages is priced per km.
+  await s.db.collection("services").updateOne({ _id: service._id }, { $set: { serviceMode: "RENTAL", perKmRate: 20, packages: [] } });
   const q = await s.api("POST", "/bookings/quote", { token: user.token, body: { serviceId: service.slug, distanceKm: 10, perKmRate: 1 } });
   assert.equal(q.body.amount, 200);
 });

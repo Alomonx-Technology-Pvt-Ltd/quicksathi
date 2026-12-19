@@ -6,8 +6,14 @@ import Booking from "../models/Booking.js";
 import Notification from "../models/Notification.js";
 import { notifyAdmins } from "../services/adminAlerts.js";
 import { protect } from "../middleware/auth.js";
+import { onlinePaymentsEnabled, ONLINE_PAYMENTS_OFF_MESSAGE } from "../config/payments.js";
 
 const router = Router();
+
+// GET /api/payments/options — which payment methods the site offers right now (public).
+router.get("/options", (req, res) => {
+  res.json({ online: onlinePaymentsEnabled(), payAfterService: true });
+});
 
 const getRazorpay = () =>
   new Razorpay({
@@ -117,6 +123,9 @@ router.post("/create-order", protect, async (req, res) => {
     const booking = await loadOwnBooking(req, res);
     if (!booking) return;
 
+    if (!onlinePaymentsEnabled()) {
+      return res.status(400).json({ message: ONLINE_PAYMENTS_OFF_MESSAGE });
+    }
     if (booking.paymentMethod !== "razorpay") {
       return res.status(400).json({ message: "This booking is not an online-payment booking" });
     }

@@ -88,7 +88,7 @@
         },
         {
           "question": "Kya advance dena padega?",
-          "answer": "Haan, kuch payment karne par car confirm hoti hai. Baaki paisa event ke baad Razorpay se online ya cash mein de sakte hain."
+          "answer": "Nahi. Booking se car confirm ho jaati hai. Event ke baad driver ko cash dijiye; extra km package rate par final fare mein judte hain."
         },
         {
           "question": "Toll aur parking kaun dega?",
@@ -109,7 +109,7 @@
         "Package ki limit saaf: booking se pehle ghante aur km dikhte hain",
         "Package aur per-km rate mein fuel shaamil hai",
         "Airport aur railway station pickup/drop fixed kiraye par",
-        "Online (Razorpay) pay karein ya trip ke end mein cash dein"
+        "Trip ke end mein driver ko cash dein"
       ],
       "priceUnit": "per package",
       "packages": {
@@ -150,43 +150,43 @@
         },
         "outstation-round-trip-sedan": {
           "title": "Outstation (aana-jaana) — Sedan",
-          "description": "Per km bill, har calendar din minimum 250 km, driver allowance alag se",
-          "priceLabel": "{price}/km"
+          "description": "250 km shaamil (ek din ka minimum), uske baad ₹12/km; driver allowance alag se",
+          "priceLabel": "{price}"
         },
         "outstation-round-trip-ertiga": {
           "title": "Outstation (aana-jaana) — Ertiga",
-          "description": "Per km bill, har calendar din minimum 250 km, driver allowance alag se",
-          "priceLabel": "{price}/km"
+          "description": "250 km shaamil (ek din ka minimum), uske baad ₹15/km; driver allowance alag se",
+          "priceLabel": "{price}"
         },
         "outstation-round-trip-innova": {
           "title": "Outstation (aana-jaana) — Innova",
-          "description": "Per km bill, har calendar din minimum 250 km, driver allowance alag se",
-          "priceLabel": "{price}/km"
+          "description": "250 km shaamil (ek din ka minimum), uske baad ₹16/km; driver allowance alag se",
+          "priceLabel": "{price}"
         },
         "outstation-round-trip-innova-crysta": {
           "title": "Outstation (aana-jaana) — Innova Crysta",
-          "description": "Per km bill, har calendar din minimum 250 km, driver allowance alag se",
-          "priceLabel": "{price}/km"
+          "description": "250 km shaamil (ek din ka minimum), uske baad ₹18/km; driver allowance alag se",
+          "priceLabel": "{price}"
         },
         "outstation-round-trip-tempo-traveller-12-seat": {
           "title": "Outstation (aana-jaana) — Tempo Traveller 12-seat",
-          "description": "Per km bill, har calendar din minimum 250 km, driver allowance alag se",
-          "priceLabel": "{price}/km"
+          "description": "250 km shaamil (ek din ka minimum), uske baad ₹26/km; driver allowance alag se",
+          "priceLabel": "{price}"
         },
         "outstation-one-way-drop-sedan": {
           "title": "Outstation one-way drop — Sedan",
-          "description": "Per km, sirf ek taraf",
-          "priceLabel": "{price}/km"
+          "description": "100 km shaamil, uske baad ₹12/km; sirf ek taraf",
+          "priceLabel": "{price}"
         },
         "outstation-one-way-drop-ertiga": {
           "title": "Outstation one-way drop — Ertiga",
-          "description": "Per km, sirf ek taraf",
-          "priceLabel": "{price}/km"
+          "description": "100 km shaamil, uske baad ₹14/km; sirf ek taraf",
+          "priceLabel": "{price}"
         },
         "outstation-one-way-drop-innova": {
           "title": "Outstation one-way drop — Innova",
-          "description": "Per km, sirf ek taraf",
-          "priceLabel": "{price}/km"
+          "description": "100 km shaamil, uske baad ₹17/km; sirf ek taraf",
+          "priceLabel": "{price}"
         }
       },
       "extraCharges": [
@@ -227,7 +227,7 @@
         },
         {
           "question": "Kya cash mein pay kar sakte hain?",
-          "answer": "Haan. Booking ke time Razorpay se online pay karein ya trip ke end mein driver ko cash dein."
+          "answer": "Haan. Rental ka payment trip ke end mein driver ko cash mein hota hai, final fare confirm hone ke baad."
         }
       ]
     },

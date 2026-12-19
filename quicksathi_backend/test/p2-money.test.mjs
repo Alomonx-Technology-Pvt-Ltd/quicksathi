@@ -125,11 +125,13 @@ test("after a failed online attempt the customer can switch to cash; the booking
   assert.deepEqual([after.paymentMethod, after.paymentStatus, after.status], ["cod", "pending", "pending"]);
 });
 
-async function rentalSetup() {
+// perKm: a rental without packages, priced per km. Otherwise it keeps its "Standard" package (₹1500).
+async function rentalSetup({ perKm = true } = {}) {
   const { provider, user: providerUser } = await s.createProvider();
   const customer = await s.createUser();
   const service = await s.createService({ price: 1500 });
-  await s.db.collection("services").updateOne({ _id: service._id }, { $set: { serviceMode: "RENTAL", perKmRate: 12, provider: provider._id } });
+  const set = { serviceMode: "RENTAL", provider: provider._id, ...(perKm ? { perKmRate: 12, packages: [] } : {}) };
+  await s.db.collection("services").updateOne({ _id: service._id }, { $set: set });
   return { provider, providerUser, customer, service };
 }
 const rentalBody = (service, extra = {}) => ({ serviceId: String(service._id), paymentMethod: "cod", distanceKm: 50, scheduledDate: date(), scheduledTime: "10:00", location: place, ...extra });
@@ -228,10 +230,8 @@ test("a service with packages is booked as one of them, never at its 'from' pric
   assert.equal(ok.status, 200, ok.text);
 });
 
-test("a rental with a per-km rate of 0 (priced by package) caps the final fare at 3x its estimate", async () => {
-  const { provider, providerUser, customer, service } = await rentalSetup();
-  // An admin can set the rate to 0; the schema default (10) only applies when the field is missing.
-  await s.db.collection("services").updateOne({ _id: service._id }, { $set: { perKmRate: 0 } });
+test("a rental package without an extra-km rate caps the final fare at 3x its estimate", async () => {
+  const { provider, providerUser, customer, service } = await rentalSetup({ perKm: false });
   const created = await s.api("POST", "/bookings", { token: customer.token, body: rentalBody(service, { packageTitle: "Standard" }) });
   assert.equal(created.status, 201, created.text);
   assert.equal(created.body.amount, 1500);

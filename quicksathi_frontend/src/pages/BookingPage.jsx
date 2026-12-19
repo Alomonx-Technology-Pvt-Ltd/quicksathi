@@ -3,6 +3,7 @@ import { useParams, useNavigate, useSearchParams, Link } from "react-router-dom"
 import { useAuth } from "../context/AuthContext";
 import { useLocation } from "../context/LocationContext";
 import api from "../config/api";
+import { rentalEstimate } from "../utils/booking";
 import LocationSearch from "../components/carRental/LocationSearch";
 import RouteMap from "../components/carRental/RouteMap";
 import {
@@ -31,7 +32,6 @@ const BookingPage = () => {
   const initialRoute = searchParams.get("route") || "";
   const initialPickup = searchParams.get("pickup") || "";
   const initialDropoff = searchParams.get("dropoff") || "";
-  const initialPerKmRate = parseInt(searchParams.get("perKmRate") || "10", 10);
 
   // Service details from backend if available
   const [service, setService] = useState(null);
@@ -42,7 +42,6 @@ const BookingPage = () => {
   const isRentalParam =
     searchParams.has("route") ||
     searchParams.has("distance") ||
-    searchParams.has("perKmRate") ||
     RENTAL_KEYWORDS.test(serviceName);
 
   const [isRental, setIsRental] = useState(isRentalParam);
@@ -111,7 +110,6 @@ const BookingPage = () => {
       : null
   );
 
-  const [perKmRate, setPerKmRate] = useState(initialPerKmRate || 10);
   const [error, setError] = useState("");
   const [gpsCoords, setGpsCoords] = useState(null);
 
@@ -136,7 +134,7 @@ const BookingPage = () => {
     }
   };
 
-  // Fetch service from backend to confirm rental status & perKmRate
+  // Fetch service from backend to confirm rental status and its packages
   useEffect(() => {
     if (!serviceId) return;
     const fetchServiceData = async () => {
@@ -147,10 +145,7 @@ const BookingPage = () => {
           setService(data);
           const rentalDetected = data.serviceMode === "RENTAL";
 
-          if (rentalDetected) {
-            setIsRental(true);
-            if (data.perKmRate) setPerKmRate(data.perKmRate);
-          }
+          if (rentalDetected) setIsRental(true);
         }
       } catch {
         // Fallback: rely on query params and serviceName heuristics
@@ -166,12 +161,13 @@ const BookingPage = () => {
     setRouteInfo(info);
   }, []);
 
-  // Compute live price for rentals
+  // Rentals: the chosen package covers its included km; extra km are added at the package rate.
+  // A rental without packages is priced per km. The payment page shows the server's quote.
   const distanceKm = routeInfo?.distanceKm || 0;
-  const calculatedRentalPrice =
-    distanceKm > 0
-      ? Math.round(distanceKm * perKmRate)
-      : initialPrice || service?.startingPrice || 0;
+  const rentalPkg = service?.packages?.find((p) => p.title === packageTitle) || null;
+  const rentalFare = rentalEstimate(service, rentalPkg, distanceKm);
+  const needsPackage = Boolean(service?.packages?.length) && !rentalPkg;
+  const calculatedRentalPrice = service && !needsPackage ? rentalFare.total : initialPrice;
 
   const finalAmount = isRental ? calculatedRentalPrice : initialPrice || service?.startingPrice || 0;
 
@@ -200,11 +196,15 @@ const BookingPage = () => {
         setError("Please select a trip date.");
         return;
       }
+      if (needsPackage) {
+        setError("Choose a vehicle package on the service page first.");
+        return;
+      }
 
       const params = new URLSearchParams({
         serviceId: serviceId || "",
         name: serviceName,
-        package: packageTitle || "Vehicle Rental Trip",
+        package: packageTitle,
         price: finalAmount.toString(),
         date: formData.date,
         time: formData.time || "09:00",
@@ -220,7 +220,11 @@ const BookingPage = () => {
         notes: [
           `Route: ${pickupName} → ${dropoffName}`,
           distanceKm > 0 ? `Distance: ${distanceKm} km` : null,
-          `Rate: ₹${perKmRate}/km`,
+          rentalFare.extraKmRate > 0
+            ? `Package covers ${rentalFare.includedKm} km, then ₹${rentalFare.extraKmRate}/km`
+            : rentalFare.perKmRate
+            ? `Rate: ₹${rentalFare.perKmRate}/km`
+            : null,
           formData.notes ? `Notes: ${formData.notes}` : null,
         ]
           .filter(Boolean)
@@ -842,18 +846,45 @@ const BookingPage = () => {
                       </div>
                     )}
 
-                    <div
-                      className="flex justify-between text-xs pt-1"
-                      style={{ fontFamily: "var(--font-body)" }}
-                    >
-                      <span style={{ color: "var(--color-text-mid)" }}>Rate</span>
-                      <span
-                        className="font-semibold"
-                        style={{ color: "var(--color-text-dark)" }}
+                    {packageTitle && (
+                      <div
+                        className="flex justify-between gap-3 text-xs pt-1"
+                        style={{ fontFamily: "var(--font-body)" }}
                       >
-                        ₹{perKmRate} / km
-                      </span>
-                    </div>
+                        <span style={{ color: "var(--color-text-mid)" }}>Package</span>
+                        <span className="font-semibold text-right" style={{ color: "var(--color-text-dark)" }}>
+                          {packageTitle}
+                        </span>
+                      </div>
+                    )}
+
+                    {(rentalFare.extraKmRate > 0 || rentalFare.perKmRate > 0) && (
+                      <div
+                        className="flex justify-between gap-3 text-xs"
+                        style={{ fontFamily: "var(--font-body)" }}
+                      >
+                        <span style={{ color: "var(--color-text-mid)" }}>Rate</span>
+                        <span className="font-semibold text-right" style={{ color: "var(--color-text-dark)" }}>
+                          {rentalFare.extraKmRate > 0
+                            ? `${rentalFare.includedKm} km included, then ₹${rentalFare.extraKmRate}/km`
+                            : `₹${rentalFare.perKmRate} / km`}
+                        </span>
+                      </div>
+                    )}
+
+                    {rentalFare.extraKm > 0 && (
+                      <div
+                        className="flex justify-between gap-3 text-xs"
+                        style={{ fontFamily: "var(--font-body)" }}
+                      >
+                        <span style={{ color: "var(--color-text-mid)" }}>
+                          Extra {rentalFare.extraKm} km × ₹{rentalFare.extraKmRate}
+                        </span>
+                        <span className="font-semibold" style={{ color: "var(--color-text-dark)" }}>
+                          ₹{rentalFare.extraCharge.toLocaleString()}
+                        </span>
+                      </div>
+                    )}
 
                     <div
                       className="flex justify-between text-xs"
@@ -914,7 +945,7 @@ const BookingPage = () => {
                     color: "var(--color-text-muted)",
                   }}
                 >
-                  * Estimate: ₹{perKmRate} × {distanceKm} km. The driver confirms the final fare at the end of the trip; pay in cash.
+                  * Estimate for {distanceKm} km. The driver confirms the final fare at the end of the trip; pay in cash.
                 </p>
               )}
 

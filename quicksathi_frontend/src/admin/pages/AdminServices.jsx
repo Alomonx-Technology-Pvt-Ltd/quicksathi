@@ -17,7 +17,7 @@ const emptyService = {
   gallery: [],
   startingPrice: 0,
   priceUnit: "per service",
-  perKmRate: 10,
+  perKmRate: 0,
   rating: 0,
   totalReviews: 0,
   experience: "",
@@ -69,7 +69,7 @@ const AdminServices = () => {
     }
   };
 
-  const [newPackage, setNewPackage] = useState({ title: "", price: 0, features: [] });
+  const [newPackage, setNewPackage] = useState({ title: "", price: 0, features: [], includedKm: 0, extraKmRate: 0 });
   const [newPkgFeature, setNewPkgFeature] = useState("");
   const [newFaq, setNewFaq] = useState({ question: "", answer: "" });
 
@@ -155,7 +155,7 @@ const AdminServices = () => {
       gallery: Array.isArray(service.gallery) ? service.gallery : [],
       startingPrice: service.startingPrice || 0,
       priceUnit: service.priceUnit || "per service",
-      perKmRate: service.perKmRate ?? 10,
+      perKmRate: service.perKmRate ?? 0,
       rating: service.rating || 0,
       totalReviews: service.totalReviews || 0,
       experience: service.experience || "",
@@ -276,11 +276,14 @@ const AdminServices = () => {
   const addPackage = () => {
     if (newPackage.title.trim()) {
       setForm((prev) => ({ ...prev, packages: [...prev.packages, { ...newPackage }] }));
-      setNewPackage({ title: "", price: 0, features: [] });
+      setNewPackage({ title: "", price: 0, features: [], includedKm: 0, extraKmRate: 0 });
     }
   };
   const removePackage = (idx) => {
     setForm((prev) => ({ ...prev, packages: prev.packages.filter((_, i) => i !== idx) }));
+  };
+  const updatePackage = (idx, field, value) => {
+    setForm((prev) => ({ ...prev, packages: prev.packages.map((p, i) => (i === idx ? { ...p, [field]: value } : p)) }));
   };
 
   // FAQ helpers
@@ -514,9 +517,9 @@ const AdminServices = () => {
                 {/* Per KM Rate — only relevant for RENTAL services */}
                 {form.serviceMode === "RENTAL" && (
                   <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5" style={labelStyle}>Rate Per KM (₹) 🚗</label>
-                    <input type="number" value={form.perKmRate} onChange={(e) => setForm((p) => ({ ...p, perKmRate: Number(e.target.value) }))} min={1} step={1} style={inputStyle} className="w-full px-3 py-2.5 rounded-xl text-sm border-0 outline-none" placeholder="10" />
-                    <p style={{ color: 'rgba(255,255,255,0.35)', fontSize: '11px', marginTop: '4px', fontFamily: 'var(--font-body)' }}>Trip price = distance × this rate. Customers see this on the service detail page.</p>
+                    <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5" style={labelStyle}>Rate Per KM (₹), no packages only 🚗</label>
+                    <input type="number" value={form.perKmRate} onChange={(e) => setForm((p) => ({ ...p, perKmRate: Number(e.target.value) }))} min={0} step={1} style={inputStyle} className="w-full px-3 py-2.5 rounded-xl text-sm border-0 outline-none" placeholder="0" />
+                    <p style={{ color: 'rgba(255,255,255,0.35)', fontSize: '11px', marginTop: '4px', fontFamily: 'var(--font-body)' }}>Used only when this rental has no packages: trip price = distance × this rate. With packages, set "km included" and "extra ₹/km" on each package below.</p>
                   </div>
                 )}
               </div>
@@ -693,6 +696,18 @@ const AdminServices = () => {
                     <div>
                       <p className="text-sm font-semibold text-white m-0">{pkg.title} — ₹{pkg.price?.toLocaleString()}</p>
                       <p className="text-xs m-0 mt-1" style={{ color: "rgba(255,255,255,0.4)" }}>{pkg.features?.join(" • ")}</p>
+                      {form.serviceMode === "RENTAL" && (
+                        <div className="flex flex-wrap items-center gap-2 mt-2 text-xs" style={{ color: "rgba(255,255,255,0.6)" }}>
+                          <label className="flex items-center gap-1">
+                            km included
+                            <input type="number" min={0} step={1} value={pkg.includedKm ?? 0} onChange={(e) => updatePackage(i, "includedKm", Number(e.target.value))} style={inputStyle} className="w-20 px-2 py-1 rounded-lg text-xs border-0 outline-none" />
+                          </label>
+                          <label className="flex items-center gap-1">
+                            extra ₹/km
+                            <input type="number" min={0} step={1} value={pkg.extraKmRate ?? 0} onChange={(e) => updatePackage(i, "extraKmRate", Number(e.target.value))} style={inputStyle} className="w-20 px-2 py-1 rounded-lg text-xs border-0 outline-none" />
+                          </label>
+                        </div>
+                      )}
                     </div>
                     <button type="button" onClick={() => removePackage(i)} className="text-xs border-0 bg-transparent cursor-pointer" style={{ color: "#ef4444" }}>Remove</button>
                   </div>
@@ -701,6 +716,12 @@ const AdminServices = () => {
                   <div className="grid grid-cols-2 gap-2 mb-2">
                     <input type="text" value={newPackage.title} onChange={(e) => setNewPackage((p) => ({ ...p, title: e.target.value }))} style={inputStyle} className="px-3 py-2 rounded-lg text-sm border-0 outline-none" placeholder="Package title" />
                     <input type="number" value={newPackage.price} onChange={(e) => setNewPackage((p) => ({ ...p, price: Number(e.target.value) }))} style={inputStyle} className="px-3 py-2 rounded-lg text-sm border-0 outline-none" placeholder="Price" />
+                    {form.serviceMode === "RENTAL" && (
+                      <>
+                        <input type="number" min={0} value={newPackage.includedKm} onChange={(e) => setNewPackage((p) => ({ ...p, includedKm: Number(e.target.value) }))} style={inputStyle} className="px-3 py-2 rounded-lg text-sm border-0 outline-none" placeholder="km included" aria-label="km included" />
+                        <input type="number" min={0} value={newPackage.extraKmRate} onChange={(e) => setNewPackage((p) => ({ ...p, extraKmRate: Number(e.target.value) }))} style={inputStyle} className="px-3 py-2 rounded-lg text-sm border-0 outline-none" placeholder="extra ₹/km" aria-label="extra ₹ per km" />
+                      </>
+                    )}
                   </div>
                   <div className="flex gap-2 mb-2">
                     <input type="text" value={newPkgFeature} onChange={(e) => setNewPkgFeature(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addPackageFeature())} style={inputStyle} className="flex-1 px-3 py-2 rounded-lg text-sm border-0 outline-none" placeholder="Feature" />

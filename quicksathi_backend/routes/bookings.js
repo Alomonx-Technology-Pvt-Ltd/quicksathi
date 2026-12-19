@@ -9,6 +9,7 @@ import User from "../models/User.js";
 import { protect } from "../middleware/auth.js";
 import { adminOnly } from "../middleware/admin.js";
 import { sendBookingConfirmationEmail, sendBookingStatusEmail } from "../services/emailService.js";
+import { onlinePaymentsEnabled, ONLINE_PAYMENTS_OFF_MESSAGE } from "../config/payments.js";
 
 const router = Router();
 
@@ -32,6 +33,7 @@ router.post("/quote", protect, async (req, res) => {
       amount: q.amount,
       packageTitle: q.pkg?.title || "",
       isRental: isRental(q.service),
+      rentalFare: q.rentalFare,
       coupon: q.coupon ? { code: q.coupon.code, title: q.coupon.title } : null,
     });
   } catch (error) {
@@ -57,6 +59,9 @@ router.post("/", protect, async (req, res) => {
 
     if (!paymentMethod || !["razorpay", "cod"].includes(paymentMethod)) {
       return res.status(400).json({ message: "Payment method must be 'razorpay' or 'cod'" });
+    }
+    if (paymentMethod === "razorpay" && !onlinePaymentsEnabled()) {
+      return res.status(400).json({ message: ONLINE_PAYMENTS_OFF_MESSAGE });
     }
     const parsedDate = assertFutureSlot(scheduledDate, scheduledTime);
 
@@ -94,6 +99,7 @@ router.post("/", protect, async (req, res) => {
         location,
         notes,
         originalAmount: q.originalAmount,
+        rentalFare: q.rentalFare || undefined,
         amount: q.amount,
         couponCode: coupon && q.discountAmount > 0 ? coupon.code : "",
         discountAmount: q.discountAmount,

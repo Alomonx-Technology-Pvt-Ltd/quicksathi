@@ -57,6 +57,21 @@ const bookingSchema = new mongoose.Schema(
     originalAmount: {
       type: Number,
     },
+    // Rentals booked as a package: how the estimate was built (see rentalPackageFare in services/pricing.js).
+    rentalFare: {
+      type: new mongoose.Schema(
+        {
+          baseFare: Number,
+          includedKm: Number,
+          extraKmRate: Number,
+          distanceKm: Number,
+          extraKm: Number,
+          extraCharge: Number,
+        },
+        { _id: false }
+      ),
+      default: undefined,
+    },
     couponCode: {
       type: String,
       default: "",

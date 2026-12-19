@@ -44,6 +44,8 @@ export function hermeticEnv(extra = {}) {
     ADMIN_PASSWORD: "test-only-admin-password",
     RAZORPAY_KEY_ID: "rzp_test_dummy",
     RAZORPAY_KEY_SECRET: RAZORPAY_SECRET,
+    // The payment tests exercise the online flow; tests of the default (off) override this.
+    ONLINE_PAYMENTS: "on",
     CLIENT_URL: "http://localhost:5173",
     ...extra,
   };

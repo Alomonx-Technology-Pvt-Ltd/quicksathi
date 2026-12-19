@@ -21,6 +21,7 @@ import {
   formatPriceUnit,
 } from "../content/catalogue";
 import ServiceImage from "./catalogue/ServiceImage";
+import { bookingPathFor } from "../utils/booking";
 import { serviceImage } from "../content/catalogue/images";
 
 // ── Target 4 core categories ──────────────────────────────────────────────────
@@ -106,19 +107,7 @@ const ServiceCard = ({ service, content }) => {
 
   const handleAddClick = (e) => {
     e.stopPropagation();
-    const serviceId = service._id || service.id;
-    let packageTitle = "Standard";
-    let price = service.startingPrice || 0;
-    if (service.packages && service.packages.length > 0) {
-      packageTitle = service.packages[0].title;
-      price = service.packages[0].price || price;
-    }
-    const params = new URLSearchParams({
-      name: service.name,
-      package: packageTitle,
-      price: price.toString(),
-    });
-    navigate(`/booking/${serviceId}?${params.toString()}`);
+    navigate(bookingPathFor(service));
   };
 
   return (
@@ -500,6 +489,11 @@ const HomeFeaturedServices = ({
       structure.services[s.slug]?.vertical ||
       categoryVertical.get(String(s.category?._id ?? s.category)) ||
       null;
+    // Coming Soon categories get no featured row: their services can't be booked yet.
+    const comingSoonIds = new Set(realCategories.filter((c) => c.comingSoon).map((c) => String(c._id)));
+    const comingSoonVerticals = new Set(realCategories.filter((c) => c.comingSoon && c.vertical).map((c) => c.vertical));
+    const bookable = (s) =>
+      !comingSoonIds.has(String(s.category?._id ?? s.category)) && !comingSoonVerticals.has(verticalOf(s));
 
     return SECTIONS_CONFIG.map((config) => {
       const matcher = SECTION_MATCHERS[config.key] || (() => false);
@@ -518,6 +512,7 @@ const HomeFeaturedServices = ({
       );
       const rank = (s) => order.get(s.slug) ?? Number.MAX_SAFE_INTEGER;
       const categoryServices = realServices
+        .filter(bookable)
         .filter((s) => {
           const vertical = verticalOf(s);
           return vertical ? vertical === config.vertical : matcher(s);

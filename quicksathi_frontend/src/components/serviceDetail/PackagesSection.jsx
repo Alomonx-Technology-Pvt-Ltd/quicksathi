@@ -235,6 +235,12 @@ const PackagesSection = ({
                   <p className="text-xs text-slate-600 m-0 mb-2">{p.description}</p>
                 )}
 
+                {p.includedKm > 0 && p.extraKmRate > 0 && (
+                  <p className="text-xs font-semibold text-purple-700 m-0 mb-2">
+                    {t("serviceDetail.booking.kmTerms", { km: p.includedKm, rate: formatPrice(p.extraKmRate) })}
+                  </p>
+                )}
+
                 <ul className="m-0 p-0 list-none space-y-1 text-xs text-slate-600 mb-3">
                   {p.features?.map((feature, fidx) => (
                     <li key={fidx} className="flex items-center gap-1.5">

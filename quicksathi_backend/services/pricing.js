@@ -2,6 +2,7 @@
 // from the catalog (Service) and the coupon store.
 import mongoose from "mongoose";
 import Service from "../models/Service.js";
+import Category from "../models/Category.js";
 import Coupon from "../models/Coupon.js";
 
 export class PricingError extends Error {
@@ -36,7 +37,25 @@ export async function resolveService(serviceId) {
   });
 }
 
-/** Catalog price for the chosen package (or per-km trip price for rentals). */
+/**
+ * Rental package fare, the way Indian cab sites quote it: the package price covers `includedKm`;
+ * every km beyond that costs `extraKmRate`. Without a distance (no route yet) the estimate is the
+ * package price. The distance is client-reported, so this is an ESTIMATE: the provider confirms the
+ * final fare and the customer pays cash (see confirmFare in bookingStatus.js).
+ */
+export function rentalPackageFare(pkg, distanceKm) {
+  const km = Number(distanceKm) > 0 ? Math.min(Number(distanceKm), MAX_RENTAL_KM) : 0;
+  const includedKm = pkg.includedKm > 0 ? pkg.includedKm : 0;
+  const extraKmRate = pkg.extraKmRate > 0 ? pkg.extraKmRate : 0;
+  const extraKm = extraKmRate > 0 ? Math.max(0, Math.ceil(km - includedKm)) : 0;
+  const extraCharge = extraKm * extraKmRate;
+  return { baseFare: pkg.price, includedKm, extraKmRate, distanceKm: km, extraKm, extraCharge, total: pkg.price + extraCharge };
+}
+
+/**
+ * Catalog price for the chosen package. Rentals add extra-km charges to their package; a rental with
+ * no packages at all is priced per km (`perKmRate`) from the route distance.
+ */
 export function basePriceFor(service, { packageIndex, packageTitle, distanceKm } = {}) {
   const packages = service.packages || [];
   let pkg = null;
@@ -45,34 +64,60 @@ export function basePriceFor(service, { packageIndex, packageTitle, distanceKm }
   if (idx !== null && packages[idx]) pkg = packages[idx];
   else if (typeof packageTitle === "string" && packageTitle) pkg = packages.find((p) => p.title === packageTitle) || null;
 
-  const km = Number(distanceKm);
-  // Rentals: an ESTIMATE from the customer's route (client-reported distance). The provider confirms
-  // the final fare and the customer pays cash (see confirmFare in bookingStatus.js).
-  const distancePriced = service.serviceMode === "RENTAL" && service.perKmRate > 0 && km > 0;
   // startingPrice is only the price of a service WITHOUT packages; a packaged service is booked as one
   // of its packages, otherwise the booking would have no package at a "from" price.
-  if (!distancePriced && packages.length && !pkg) {
+  if (packages.length && !pkg) {
     throw new PricingError(400, "Choose one of this service's packages");
   }
-  const price = distancePriced
-    ? Math.round(Math.min(km, MAX_RENTAL_KM) * service.perKmRate)
-    : pkg ? pkg.price : service.startingPrice;
+
+  let price;
+  let rentalFare = null;
+  const km = Number(distanceKm);
+  if (isRental(service) && pkg) {
+    rentalFare = rentalPackageFare(pkg, km);
+    price = rentalFare.total;
+  } else if (isRental(service) && service.perKmRate > 0 && km > 0) {
+    price = Math.round(Math.min(km, MAX_RENTAL_KM) * service.perKmRate);
+  } else {
+    price = pkg ? pkg.price : service.startingPrice;
+  }
   if (!Number.isFinite(price) || price <= 0) {
     throw new PricingError(400, "This service has no bookable price");
   }
-  return { price, pkg };
+  return { price, pkg, rentalFare };
 }
 
 export const isRental = (service) => service?.serviceMode === "RENTAL";
 
 /**
- * Highest final fare a provider/admin may confirm for a rental: the per-km cap when the service has a
- * per-km rate, otherwise a multiple of the booking's estimate. Never 0 (confirmFare rejects a missing cap).
+ * Highest final fare a provider/admin may confirm for a rental, to catch typos (never 0: confirmFare
+ * rejects a missing cap):
+ * - package with an extra-km rate: the package plus extra km up to the trip limit;
+ * - rental without packages: the per-km rate over the trip limit;
+ * - otherwise a multiple of the booking's estimate (extra hours, tolls).
  */
 export function maxRentalFare(service, booking) {
-  if (service?.perKmRate > 0) return Math.round(MAX_RENTAL_KM * service.perKmRate);
+  const fare = booking?.rentalFare;
+  if (fare?.extraKmRate > 0) {
+    return Math.round(fare.baseFare + Math.max(0, MAX_RENTAL_KM - (fare.includedKm || 0)) * fare.extraKmRate);
+  }
+  if (!service?.packages?.length && service?.perKmRate > 0) return Math.round(MAX_RENTAL_KM * service.perKmRate);
   const estimate = booking?.originalAmount || booking?.amount || 0;
   return Math.round(estimate * PACKAGE_RENTAL_FARE_MULTIPLE);
+}
+
+/**
+ * A service in a category that is inactive or marked Coming Soon is listed but not bookable.
+ * The frontend hides its Book buttons; this is the rule for direct links and API calls.
+ */
+async function assertCategoryBookable(service) {
+  const category = await Category.findById(service.category).select("name active comingSoon").lean();
+  if (!category || category.active === false) {
+    throw new PricingError(409, "This service isn't available for booking right now.");
+  }
+  if (category.comingSoon) {
+    throw new PricingError(409, `${category.name} is coming soon. Booking isn't open yet.`, { comingSoon: true });
+  }
 }
 
 export function discountFor(coupon, basePrice) {
@@ -110,8 +155,9 @@ export function couponProblem(coupon, { userId, basePrice, now = new Date() }) {
 export async function quote({ serviceId, packageIndex, packageTitle, distanceKm, couponCode, userId }) {
   const service = await resolveService(serviceId);
   if (!service) throw new PricingError(404, "Service not found");
+  await assertCategoryBookable(service);
 
-  const { price: originalAmount, pkg } = basePriceFor(service, { packageIndex, packageTitle, distanceKm });
+  const { price: originalAmount, pkg, rentalFare } = basePriceFor(service, { packageIndex, packageTitle, distanceKm });
 
   let coupon = null;
   let discountAmount = 0;
@@ -125,7 +171,7 @@ export async function quote({ serviceId, packageIndex, packageTitle, distanceKm,
     discountAmount = discountFor(coupon, originalAmount);
   }
 
-  return { service, pkg, coupon, originalAmount, discountAmount, amount: originalAmount - discountAmount };
+  return { service, pkg, rentalFare, coupon, originalAmount, discountAmount, amount: originalAmount - discountAmount };
 }
 
 /**

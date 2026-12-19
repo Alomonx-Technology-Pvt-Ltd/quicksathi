@@ -87,6 +87,7 @@ PATCH  /api/admin/service-requests/:id/reject         admin
 GET    /api/admin/bookings                            admin
 GET    /api/admin/providers/approved                  admin
 POST   /api/admin/test-email                          admin
+GET    /api/payments/options                          public
 POST   /api/payments/create-order                     user
 POST   /api/payments/verify                           user
 POST   /api/payments/cod-confirm                      user

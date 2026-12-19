@@ -64,6 +64,11 @@ function loadEntries() {
       if (typeof p?.price !== "number" || !Number.isFinite(p.price)) {
         errors.push(`${where}: package "${p?.title}" has non-numeric price ${JSON.stringify(p?.price)}`);
       }
+      for (const f of ["includedKm", "extraKmRate"]) {
+        if (p?.[f] !== undefined && !(typeof p[f] === "number" && Number.isFinite(p[f]) && p[f] >= 0)) {
+          errors.push(`${where}: package "${p?.title}" has invalid ${f} ${JSON.stringify(p[f])}`);
+        }
+      }
     }
   });
   if (errors.length) fail(`Invalid catalogue input:\n  ${errors.join("\n  ")}`);
@@ -77,7 +82,10 @@ const startingPriceOf = (packages) => {
 };
 
 const normPackages = (pkgs = []) =>
-  pkgs.map((p) => ({ title: p.title, price: p.price, features: [...(p.features || [])], image: p.image || "" }));
+  pkgs.map((p) => ({
+    title: p.title, price: p.price, features: [...(p.features || [])], image: p.image || "",
+    includedKm: p.includedKm || 0, extraKmRate: p.extraKmRate || 0,
+  }));
 const normFaqs = (faqs = []) => faqs.map((f) => ({ question: f.question, answer: f.answer }));
 
 function desiredFields(entry, category, existing) {
@@ -87,6 +95,8 @@ function desiredFields(entry, category, existing) {
     price: p.price,
     features: [...(p.features || [])],
     image: oldByTitle.get(p.title)?.image || "",
+    includedKm: p.includedKm || 0,
+    extraKmRate: p.extraKmRate || 0,
   }));
   return {
     name: entry.name,

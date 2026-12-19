@@ -143,7 +143,9 @@ sequenceDiagram
 
 Rules that must stay true (each has tests):
 
-- **The client never sends an amount.** `services/pricing.js` computes the price from `Service.packages[]` / `startingPrice`. The same `quote()` backs `/bookings/quote`, `/coupons/validate` and `POST /bookings`. **Rentals** are an estimate (`perKmRate` × browser-reported distance, capped; `fareConfirmed: false`), cash only, no coupons; the provider/admin confirms the final fare before *cash collected*.
+- **The client never sends an amount.** `services/pricing.js` computes the price from `Service.packages[]` / `startingPrice`. The same `quote()` backs `/bookings/quote`, `/coupons/validate` and `POST /bookings`. **Rentals** are an estimate (`fareConfirmed: false`), cash only, no coupons: a package covers `includedKm` and adds `extraKmRate` per km beyond it (browser-reported distance, capped; stored on the booking as `rentalFare`); a rental without packages is `perKmRate` × distance. The provider/admin confirms the final fare before *cash collected*.
+- **Coming Soon / inactive categories are not bookable.** `quote()` refuses (409) any service whose category is `comingSoon` or inactive, so direct links and API calls follow the same rule as the hidden Book buttons.
+- **Online prepayment is off unless `ONLINE_PAYMENTS=on`.** `POST /bookings` with `razorpay` and `/payments/create-order` answer 400 while it is off; `GET /payments/options` tells the frontend. Verify and webhook stay live.
 - **Coupons** are validated by one function (`couponProblem`) and redeemed atomically (`findOneAndUpdate` guarded on per-user use and `usageLimit`); a failed booking releases the redemption, and so does cancelling a booking before any money was collected. An invalid coupon fails the booking rather than being silently ignored.
 - **A booking is never created `paid`.** Online bookings become paid only through `/payments/verify` or the webhook (`recordPayment`: one atomic, idempotent update; the webhook amount must equal `booking.amount × 100`; the webhook can also find a booking through the Razorpay order notes). Payment confirms a pending online booking; providers/admins can't confirm it before. A payment that arrives after cancellation becomes `refund_pending`.
 - **Status changes go through `services/bookingStatus.js`** (one transition map + `statusHistory` audit). Customers may only cancel while `pending`/`confirmed`; providers accept/cancel with `PATCH /providers/bookings/:id/status`, **start** with the customer's doorstep code (`POST …/start`) and **finish** with `POST …/complete`; admins can also cancel in-progress jobs. `completed` does **not** imply `paid`; cash is recorded by an explicit *cash collected* action. Cancelling a paid booking sets `paymentStatus = refund_pending` (refunds are manual today; admin Bookings has a *refund pending* queue).
@@ -169,7 +171,8 @@ Money is stored as rupee numbers (not integer paise) — see "Known limitations"
 
 - `useCatalog({ city })` is the single loader for categories + services: de-duplicated in-flight requests, 5-minute response cache (`config/api.js`), explicit `error` + `retry`. **There is no mock/offline catalog**; pages show loading, empty and error states.
 - Prices shown at checkout come from `POST /bookings/quote`, not from the URL (the `?price=` parameter is a display fallback only).
-- Payment uses Razorpay Checkout (`utils/razorpayCheckout.js`); a booking created for online payment can be paid later from **My Bookings → Pay now**.
+- Checkout defaults to **pay after service**. Razorpay Checkout (`utils/razorpayCheckout.js`) appears only when `GET /payments/options` says `online: true`; a booking created for online payment can be paid later from **My Bookings → Pay now** (or moved to pay after service while online is off). The payment page remembers the booking it created (per tab), so a refresh never creates a second one.
+- "Book" buttons on listing pages use `utils/booking.js#bookingPathFor`: a service with several packages opens its detail page to choose one.
 - Location: GPS permission is requested only when the visitor asks ("Use my location") or has already granted it. Typed/picked locations persist; GPS-derived ones for 24 h. Address search/reverse geocoding goes through `/api/geo/*`.
 - `ErrorBoundary` wraps the app (and reloads once on a stale-chunk error after a deploy). A 401 on an authenticated call clears the session; login-call 401s are shown as normal errors.
 
@@ -196,6 +199,7 @@ Backend variables (`quicksathi_backend/.env.example` is the template):
 | `MONGODB_URI`, `JWT_SECRET` (≥ 32 random chars), `CLIENT_URL` | ✅ | core |
 | `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` | ✅ (exit otherwise) | verify Firebase ID tokens |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | ✅ | payments |
+| `ONLINE_PAYMENTS` | no (default off) | `on` offers online prepayment; otherwise pay after service only |
 | `BREVO_API_KEY` or `SMTP_USER`+`SMTP_PASS` (+ `BREVO_SENDER_*`/`SMTP_SENDER`) | warns | email |
 | `CLOUDINARY_*` | warns | uploads |
 | `GROQ_API_KEY` (+ optional `GROQ_API_URL` proxy) | optional | AI chat (else rule-based fallback) |

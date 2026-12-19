@@ -5,6 +5,9 @@ const packageSchema = new mongoose.Schema({
   price: { type: Number, required: true },
   features: [{ type: String }],
   image: { type: String, default: "" },
+  // Rentals only: the price covers this many km; each km beyond costs extraKmRate (services/pricing.js).
+  includedKm: { type: Number, min: 0, default: 0 },
+  extraKmRate: { type: Number, min: 0, default: 0 },
 });
 
 const faqSchema = new mongoose.Schema({
@@ -105,11 +108,11 @@ const serviceSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
-    // Per-kilometre rate for RENTAL services (admin-configurable).
-    // Used to calculate trip price = distance × perKmRate.
+    // Per-kilometre rate for a RENTAL service WITHOUT packages (trip price = distance × perKmRate).
+    // Packaged rentals use each package's includedKm / extraKmRate instead.
     perKmRate: {
       type: Number,
-      default: 10, // ₹10 per km default
+      default: 0,
       min: 0,
     },
     // Allotted time for the provider's live service timer (minutes). Bookings copy it at creation.

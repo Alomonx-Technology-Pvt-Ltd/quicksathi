@@ -88,7 +88,7 @@
         },
         {
           "question": "Do I need to pay an advance?",
-          "answer": "Yes, a part payment confirms the car. Pay the balance online via Razorpay or in cash after the event."
+          "answer": "No. The booking confirms the car. Pay the driver in cash after the event; the final fare adds any extra km at the package rate."
         },
         {
           "question": "Who pays tolls and parking?",
@@ -109,7 +109,7 @@
         "Clear package limits: hours and km shown before you book",
         "Fuel included in package and per-km rates",
         "Airport and railway station pickup/drop at a fixed fare",
-        "Pay online (Razorpay) or in cash at the end of the trip"
+        "Pay in cash to the driver at the end of the trip"
       ],
       "priceUnit": "per package",
       "packages": {
@@ -150,43 +150,43 @@
         },
         "outstation-round-trip-sedan": {
           "title": "Outstation (round trip) — Sedan",
-          "description": "Billed per km, minimum 250 km per calendar day, driver allowance extra",
-          "priceLabel": "{price}/km"
+          "description": "250 km included (one day's minimum), then ₹12/km; driver allowance extra",
+          "priceLabel": "{price}"
         },
         "outstation-round-trip-ertiga": {
           "title": "Outstation (round trip) — Ertiga",
-          "description": "Billed per km, minimum 250 km per calendar day, driver allowance extra",
-          "priceLabel": "{price}/km"
+          "description": "250 km included (one day's minimum), then ₹15/km; driver allowance extra",
+          "priceLabel": "{price}"
         },
         "outstation-round-trip-innova": {
           "title": "Outstation (round trip) — Innova",
-          "description": "Billed per km, minimum 250 km per calendar day, driver allowance extra",
-          "priceLabel": "{price}/km"
+          "description": "250 km included (one day's minimum), then ₹16/km; driver allowance extra",
+          "priceLabel": "{price}"
         },
         "outstation-round-trip-innova-crysta": {
           "title": "Outstation (round trip) — Innova Crysta",
-          "description": "Billed per km, minimum 250 km per calendar day, driver allowance extra",
-          "priceLabel": "{price}/km"
+          "description": "250 km included (one day's minimum), then ₹18/km; driver allowance extra",
+          "priceLabel": "{price}"
         },
         "outstation-round-trip-tempo-traveller-12-seat": {
           "title": "Outstation (round trip) — Tempo Traveller 12-seat",
-          "description": "Billed per km, minimum 250 km per calendar day, driver allowance extra",
-          "priceLabel": "{price}/km"
+          "description": "250 km included (one day's minimum), then ₹26/km; driver allowance extra",
+          "priceLabel": "{price}"
         },
         "outstation-one-way-drop-sedan": {
           "title": "Outstation one-way drop — Sedan",
-          "description": "Per km, one way only",
-          "priceLabel": "{price}/km"
+          "description": "100 km included, then ₹12/km; one way only",
+          "priceLabel": "{price}"
         },
         "outstation-one-way-drop-ertiga": {
           "title": "Outstation one-way drop — Ertiga",
-          "description": "Per km, one way only",
-          "priceLabel": "{price}/km"
+          "description": "100 km included, then ₹14/km; one way only",
+          "priceLabel": "{price}"
         },
         "outstation-one-way-drop-innova": {
           "title": "Outstation one-way drop — Innova",
-          "description": "Per km, one way only",
-          "priceLabel": "{price}/km"
+          "description": "100 km included, then ₹17/km; one way only",
+          "priceLabel": "{price}"
         }
       },
       "extraCharges": [
@@ -227,7 +227,7 @@
         },
         {
           "question": "Can I pay in cash?",
-          "answer": "Yes. Pay online via Razorpay when booking or in cash to the driver at the end of the trip."
+          "answer": "Yes. Rentals are paid in cash to the driver at the end of the trip, once the final fare is confirmed."
         }
       ]
     },
