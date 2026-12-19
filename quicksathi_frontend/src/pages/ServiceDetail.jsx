@@ -178,7 +178,7 @@ const ServiceDetail = () => {
   const modalPkg = modalPkgIndex === null ? null : view.packages?.[modalPkgIndex];
 
   return (
-    <div className="min-h-screen bg-white text-slate-900 pb-20 sm:pb-28 overflow-x-hidden selection:bg-purple-100 selection:text-purple-900">
+    <div className="min-h-screen bg-white text-slate-900 pb-40 md:pb-28 overflow-x-hidden selection:bg-purple-100 selection:text-purple-900">
       <SEO
         title={`${service.name} — Book Online Across India | TiptoBook`}
         description={
@@ -346,8 +346,9 @@ const ServiceDetail = () => {
         </div>
       </div>
 
-      {/* ── Mobile Sticky Bottom Booking Action Bar ── */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-3 shadow-xl flex items-center justify-between">
+      {/* ── Mobile Sticky Bottom Booking Action Bar ── (sits above BottomNav, which shows below md;
+          right padding keeps Book Now clear of the floating chat button) */}
+      <div className="lg:hidden fixed bottom-[calc(60px+env(safe-area-inset-bottom))] md:bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 pl-4 pr-24 py-3 shadow-xl flex items-center justify-between">
         <div>
           <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">
             {pkg?.title || view.name}

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import api from "../config/api";
 import { payForBooking } from "../utils/razorpayCheckout";
+import { usePaymentOptions } from "../utils/paymentOptions";
 import LiveServiceTimerCard from "../components/LiveServiceTimerCard";
 
 const STATUS_STYLES = {
@@ -20,6 +21,7 @@ const MyBookings = () => {
   const [error, setError] = useState("");
   const [cancelling, setCancelling] = useState(null);
   const [paying, setPaying] = useState(null);
+  const { online: onlineAvailable } = usePaymentOptions();
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -121,7 +123,21 @@ const MyBookings = () => {
     );
   }
 
+  // While online payment is off, an unpaid online booking moves to pay-after-service instead.
+  const handlePayAfterService = async (booking) => {
+    setPaying(booking._id);
+    try {
+      const { data } = await api.post("/payments/cod-confirm", { bookingId: booking._id });
+      setBookings((prev) => prev.map((b) => (b._id === booking._id ? { ...b, ...data.booking } : b)));
+    } catch (err) {
+      alert(err.response?.data?.message || "Could not switch this booking to pay after service.");
+    } finally {
+      setPaying(null);
+    }
+  };
+
   const handlePay = async (booking) => {
+    if (!onlineAvailable) return handlePayAfterService(booking);
     setPaying(booking._id);
     try {
       const result = await payForBooking(booking, user);
@@ -205,7 +221,7 @@ const MyBookings = () => {
                           className="px-4 py-1.5 rounded-full text-xs font-semibold border-0 cursor-pointer transition-all duration-200 hover:opacity-90 disabled:opacity-50"
                           style={{ fontFamily: "var(--font-body)", backgroundColor: "var(--color-primary)", color: "#fff" }}
                         >
-                          {paying === booking._id ? "Opening…" : "Pay now"}
+                          {paying === booking._id ? "Opening…" : onlineAvailable ? "Pay now" : "Pay after service instead"}
                         </button>
                       )}
                       {canCancel && (

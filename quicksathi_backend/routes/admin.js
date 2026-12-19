@@ -691,7 +691,7 @@ router.patch("/bookings/:id/fare", protect, adminOnly, async (req, res) => {
   try {
     const booking = await Booking.findById(req.params.id);
     if (!booking) return res.status(404).json({ message: "Booking not found" });
-    const service = await Service.findById(booking.service).select("perKmRate");
+    const service = await Service.findById(booking.service).select("perKmRate packages");
     confirmFare(booking, req.body?.amount, { actorId: req.user._id, role: "admin", maxAmount: maxRentalFare(service, booking) });
     await booking.save();
     // Same message the provider route sends: the customer must know what cash to keep ready.

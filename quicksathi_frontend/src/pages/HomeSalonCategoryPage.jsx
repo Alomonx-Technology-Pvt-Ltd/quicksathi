@@ -17,6 +17,7 @@ import { useLocation } from "../context/LocationContext";
 import CategorySpotlightBanner from "../components/CategorySpotlightBanner";
 import CategoryComingSoonView from "../components/common/CategoryComingSoonView";
 import { useVerticalComingSoon } from "../utils/comingSoon";
+import { bookingPathFor } from "../utils/booking";
 import CatalogueServiceItem from "../components/catalogue/CatalogueServiceItem";
 import CatalogueServiceModal from "../components/catalogue/CatalogueServiceModal";
 import ServiceImage from "../components/catalogue/ServiceImage";
@@ -109,9 +110,7 @@ const HomeSalonCategoryPage = ({ category: propCategory }) => {
     }
   };
 
-  const handleBookService = (service) => {
-    navigate(`/booking/${service.slug || service._id}`);
-  };
+  const handleBookService = (service) => navigate(bookingPathFor(service));
 
   if (!propCategory && verticalLoading) {
     return (

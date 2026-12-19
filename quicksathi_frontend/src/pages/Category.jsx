@@ -14,6 +14,7 @@ import {
 import api from "../config/api";
 import SEO from "../components/SEO";
 import { useLocation } from "../context/LocationContext";
+import { bookingPathFor } from "../utils/booking";
 import ACCategoryPage from "./ACCategoryPage";
 import HomeSalonCategoryPage from "./HomeSalonCategoryPage";
 import CategorySpotlightBanner from "../components/CategorySpotlightBanner";
@@ -115,54 +116,9 @@ const getServicesForSub = (sub, allServices, categoryVertical) => {
   if (looseMatch.length > 0) return looseMatch;
 
   // 4. If we have category services but no sub-match, return all category services
-  //    (fallback that still respects the vertical boundary)
-  if (categoryServices.length > 0) return categoryServices;
-
-  // 5. Generate structured fallback from the subcategory object itself
-  return [
-    {
-      _id: sub._id || sub.id || subName.replace(/\s+/g, "-"),
-      slug: sub.slug || subName.replace(/\s+/g, "-"),
-      name: sub.name,
-      rating: 4.8,
-      totalReviews: 1200,
-      startingPrice: sub.startingPrice || 499,
-      priceUnit: sub.priceUnit || "service",
-      thumbnail:
-        sub.imageUrl ||
-        sub.image ||
-        "https://images.unsplash.com/photo-1581578731548-c64695cc6952?q=80&w=600&auto=format&fit=crop",
-      bullets: [
-        sub.description || "Expert doorstep assistance by verified professionals.",
-        "Quality guarantee with upfront transparent pricing.",
-      ],
-      fullDescription:
-        sub.description ||
-        `${sub.name} by verified background-checked experts on TiptoBook. Complete satisfaction guaranteed.`,
-      packages: [
-        {
-          title: `Standard ${sub.name}`,
-          price: sub.startingPrice || 499,
-          features: ["Verified Professional", "Standard Service", "Safety Assurance"],
-        },
-        {
-          title: `Premium ${sub.name}`,
-          price: Math.round((sub.startingPrice || 499) * 1.8),
-          features: ["Top-Rated Specialist", "Deep Service & Inspection", "Extended Warranty"],
-        },
-      ],
-      faqs: [
-        {
-          question: "How do I book this service?",
-          answer: "Click 'BOOK' to select your preferred package, date, and address.",
-        },
-        {
-          question: "Are your professionals verified?",
-          answer: "Yes, all service partners undergo strict background checks and skill verification.",
-        },
-      ],
-    },
-  ];
+  //    (fallback that still respects the vertical boundary). Never invent services: a made-up
+  //    card has no real price and can't be booked.
+  return categoryServices;
 };
 
 const Category = () => {
@@ -209,6 +165,7 @@ const Category = () => {
   const [category, setCategory] = useState(null);
   const [loading, setLoading] = useState(true);
   const [services, setServices] = useState([]);
+  const [servicesStatus, setServicesStatus] = useState("loading"); // loading | ready | error
   const [activeSection, setActiveSection] = useState("all");
   const [selectedServiceForModal, setSelectedServiceForModal] = useState(null);
   const sectionRefs = useRef({});
@@ -252,9 +209,10 @@ const Category = () => {
     api
       .get("/services")
       .then(({ data }) => {
-        if (data && data.length > 0) setServices(data);
+        setServices(Array.isArray(data) ? data : []);
+        setServicesStatus("ready");
       })
-      .catch(() => {});
+      .catch(() => setServicesStatus("error"));
   }, []);
 
   if (loading && !category) {
@@ -360,22 +318,8 @@ const Category = () => {
   };
 
   // Booking params always use the DB record, never the translated display copy.
-  const handleBookService = (service) => {
-    let packageTitle = "Standard";
-    let price = 0;
-    if (service.packages && service.packages.length > 0) {
-      packageTitle = service.packages[0].title;
-      price = service.packages[0].price;
-    } else if (service.startingPrice) {
-      price = service.startingPrice;
-    }
-    const params = new URLSearchParams({
-      name: service.name,
-      package: packageTitle,
-      price: price.toString(),
-    });
-    navigate(`/booking/${service.slug || service._id || service.id}?${params.toString()}`);
-  };
+  const handleBookService = (service) => navigate(bookingPathFor(service));
+  const hasServices = sections.some((section) => section.services.length > 0);
 
   const displayTitle = category.name.toLowerCase().endsWith("services")
     ? t("category.titleNearYou", { name: category.name })
@@ -592,6 +536,15 @@ const Category = () => {
               </section>
             );
           })}
+          {!hasServices && (
+            <p role="status" className="text-sm text-slate-500 text-center py-10 m-0">
+              {servicesStatus === "loading"
+                ? t("category.servicesLoading")
+                : servicesStatus === "error"
+                ? t("category.servicesError")
+                : t("category.servicesEmpty")}
+            </p>
+          )}
         </div>
 
         {/* ── Bottom Support CTA ── */}

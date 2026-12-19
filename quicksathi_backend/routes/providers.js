@@ -524,7 +524,7 @@ router.post("/bookings/:id/fare", protect, providerOnly, async (req, res) => {
     if (!booking) {
       return res.status(404).json({ message: "Booking not found or not assigned to you" });
     }
-    const service = await Service.findById(booking.service).select("perKmRate");
+    const service = await Service.findById(booking.service).select("perKmRate packages");
     confirmFare(booking, req.body?.amount, { actorId: req.user._id, role: "provider", maxAmount: maxRentalFare(service, booking) });
     await booking.save();
     await notifyCustomer(booking, "Final fare confirmed", `Your trip fare for ${booking.bookingId} is ₹${booking.amount}, payable in cash.`);

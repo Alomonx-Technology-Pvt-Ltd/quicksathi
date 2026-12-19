@@ -52,6 +52,9 @@
     "titleNearYou": "Aapke paas {{name}}",
     "titleServicesNearYou": "Aapke paas {{name}} services",
     "notFound": "Category nahi mili",
+    "servicesLoading": "Services load ho rahi hain…",
+    "servicesError": "Services load nahi ho payin. Page refresh kijiye.",
+    "servicesEmpty": "Yahan abhi koi service listed nahi hai.",
     "launchingSoon": "{{name}} jald shuru ho raha hai!",
     "onboarding": "Hum abhi achhe verified providers jod rahe hain. Booking jald khulegi!",
     "customTitle": "{{name}} apni zaroorat ke hisaab se chahiye?",
@@ -159,7 +162,10 @@
       "inclusions": "Package mein shamil:",
       "payAfterTitle": "Service ke baad payment",
       "payAfterText": "Pehle paisa nahi dena. Kaam dekh kar UPI ya cash se payment karein.",
-      "footer": "Verified technicians • Fixed rate"
+      "footer": "Verified technicians • Fixed rate",
+      "kmTerms": "{{km}} km shaamil, uske baad {{rate}}/km",
+      "packageIncludes": "Package ({{km}} km shaamil)",
+      "extraKm": "Extra {{km}} km × {{rate}}"
     }
   }
 }

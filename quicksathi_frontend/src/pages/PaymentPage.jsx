@@ -4,10 +4,13 @@ import api from "../config/api";
 import { Ticket, Check, X, Tag, ChevronDown, ChevronUp, AlertCircle } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { payForBooking } from "../utils/razorpayCheckout";
+import { usePaymentOptions } from "../utils/paymentOptions";
 
 const PaymentPage = () => {
   const [searchParams] = useSearchParams();
-  const [paymentMethod, setPaymentMethod] = useState("razorpay");
+  // Pay after service is the default; online payment shows only when the server offers it.
+  const [paymentMethod, setPaymentMethod] = useState("cod");
+  const { online: onlineAvailable } = usePaymentOptions();
   const [processing, setProcessing] = useState(false);
   const [success, setSuccess] = useState(false);
   const { user } = useAuth();
@@ -44,6 +47,35 @@ const PaymentPage = () => {
   const lonParam = searchParams.get("lon") || searchParams.get("pickupLon");
   const road = searchParams.get("road") || "";
   const accuracyParam = searchParams.get("accuracy");
+
+  // One booking per checkout: remember the booking this page created (per tab), so a refresh or
+  // Back/Forward shows that booking instead of creating a duplicate.
+  const draftKey = `tb_checkout:${searchParams.toString()}`;
+  useEffect(() => {
+    let savedId;
+    try {
+      savedId = sessionStorage.getItem(draftKey);
+    } catch {
+      return; // storage blocked: nothing to restore
+    }
+    if (!savedId) return;
+    let cancelled = false;
+    api
+      .get(`/bookings/${savedId}`)
+      .then(({ data }) => {
+        if (cancelled) return;
+        if (!data || data.status === "cancelled") {
+          sessionStorage.removeItem(draftKey);
+          return;
+        }
+        setCreatedBooking(data);
+        if (data.paymentMethod === "cod" || data.paymentStatus === "paid") setSuccess(true);
+      })
+      .catch(() => {
+        if (!cancelled) sessionStorage.removeItem(draftKey);
+      });
+    return () => { cancelled = true; };
+  }, [draftKey]);
 
   // Fetch active public coupons
   useEffect(() => {
@@ -118,7 +150,8 @@ const PaymentPage = () => {
 
   // Rentals: estimated fare, cash only, no coupons (the driver confirms the final fare).
   const rental = Boolean(quoted?.isRental);
-  const method = rental ? "cod" : paymentMethod;
+  const rentalFare = createdBooking?.rentalFare || quoted?.rentalFare || null;
+  const method = rental || !onlineAvailable ? "cod" : paymentMethod;
   // Once the booking exists its price is fixed on the server: show that and lock the coupon box.
   const locked = Boolean(createdBooking);
   const shownPrice = locked ? createdBooking.originalAmount : price;
@@ -155,6 +188,11 @@ const PaymentPage = () => {
         });
         booking = data;
         setCreatedBooking(data);
+        try {
+          sessionStorage.setItem(draftKey, data._id);
+        } catch {
+          // Private mode without storage: a refresh may create a second booking, as before.
+        }
       }
 
       if (method === "razorpay") {
@@ -325,6 +363,22 @@ const PaymentPage = () => {
                 <span className="font-bold" style={{ color: "#16a34a" }}>
                   {distance}
                 </span>
+              </div>
+            )}
+            {rentalFare?.extraKmRate > 0 && (
+              <div className="flex justify-between gap-3 text-sm" style={{ fontFamily: "var(--font-body)" }}>
+                <span style={{ color: "var(--color-text-mid)" }}>Package covers</span>
+                <span className="text-right" style={{ color: "var(--color-text-dark)" }}>
+                  {rentalFare.includedKm} km, then ₹{rentalFare.extraKmRate}/km
+                </span>
+              </div>
+            )}
+            {rentalFare?.extraKm > 0 && (
+              <div className="flex justify-between gap-3 text-sm" style={{ fontFamily: "var(--font-body)" }}>
+                <span style={{ color: "var(--color-text-mid)" }}>
+                  Extra {rentalFare.extraKm} km × ₹{rentalFare.extraKmRate}
+                </span>
+                <span style={{ color: "var(--color-text-dark)" }}>₹{rentalFare.extraCharge.toLocaleString()}</span>
               </div>
             )}
             {date && (
@@ -517,8 +571,8 @@ const PaymentPage = () => {
 
         {/* ── Payment Methods ── */}
         <div className="flex flex-col gap-4 mb-8">
-          {/* Razorpay */}
-          {!rental && (
+          {/* Razorpay: only when the server offers online payment */}
+          {!rental && onlineAvailable && (
           <button
             onClick={() => setPaymentMethod("razorpay")}
             className="text-left p-5 rounded-2xl border cursor-pointer transition-all duration-200"
@@ -577,13 +631,13 @@ const PaymentPage = () => {
                   className="text-sm font-semibold m-0"
                   style={{ fontFamily: "var(--font-body)", color: "var(--color-text-dark)" }}
                 >
-                  Cash on Delivery
+                  Pay after service
                 </p>
                 <p
                   className="text-xs m-0 mt-1"
                   style={{ fontFamily: "var(--font-body)", color: "var(--color-text-mid)" }}
                 >
-                  Pay when the service is delivered
+                  {rental ? "Pay the driver in cash at the end of the trip" : "Pay in cash once the work is done"}
                 </p>
               </div>
               <div
@@ -625,7 +679,7 @@ const PaymentPage = () => {
             ? "Processing..."
             : method === "razorpay"
             ? `Pay ₹${shownTotal.toLocaleString()}`
-            : `Confirm ${rental ? "Cash Booking" : "COD Booking"} (₹${shownTotal.toLocaleString()}${rental ? " est." : ""})`}
+            : `Confirm booking · pay ₹${shownTotal.toLocaleString()}${rental ? " (est.)" : ""} after service`}
         </button>
       </div>
     </div>

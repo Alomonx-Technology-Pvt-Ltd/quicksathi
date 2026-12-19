@@ -52,6 +52,9 @@
     "titleNearYou": "{{name}} near you",
     "titleServicesNearYou": "{{name}} services near you",
     "notFound": "Category not found",
+    "servicesLoading": "Loading services…",
+    "servicesError": "We couldn't load the services. Please refresh the page.",
+    "servicesEmpty": "No services are listed here yet.",
     "launchingSoon": "{{name}} is launching soon!",
     "onboarding": "We're currently onboarding top verified providers. Booking will open shortly!",
     "customTitle": "Need customized {{name}}?",
@@ -159,7 +162,10 @@
       "inclusions": "Package Inclusions:",
       "payAfterTitle": "Pay After Service",
       "payAfterText": "No advance payment required. Inspect the work and pay safely via UPI or Cash.",
-      "footer": "Verified technicians • Standardized rates"
+      "footer": "Verified technicians • Standardized rates",
+      "kmTerms": "{{km}} km included, then {{rate}}/km",
+      "packageIncludes": "Package (incl. {{km}} km)",
+      "extraKm": "Extra {{km}} km × {{rate}}"
     }
   }
 }

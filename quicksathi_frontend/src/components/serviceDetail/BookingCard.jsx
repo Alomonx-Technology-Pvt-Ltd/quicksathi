@@ -16,6 +16,7 @@ import {
 import LocationSearch from "../carRental/LocationSearch";
 import RouteMap from "../carRental/RouteMap";
 import { formatPrice, formatPriceUnit } from "../../content/catalogue";
+import { rentalEstimate } from "../../utils/booking";
 
 // `service`/`pkg` are display copies; `bookingService`/`bookingPkg` are the DB
 // records whose name, title and slug go into booking params unchanged.
@@ -23,8 +24,6 @@ const BookingCard = ({ service, pkg, bookingService = service, bookingPkg = pkg 
   const { t } = useTranslation();
   const navigate = useNavigate();
   const isRental = service?.serviceMode === "RENTAL";
-
-  const perKmRate = service?.perKmRate || 10;
 
   // ── Route state (only for RENTAL services) ──
   const [pickup, setPickup] = useState(null);
@@ -39,11 +38,11 @@ const BookingCard = ({ service, pkg, bookingService = service, bookingPkg = pkg 
     setRouteInfo(info);
   }, []);
 
-  // Calculate trip price based on distance
+  // Rentals: the package covers its included km; extra km are added at the package rate.
   const distanceKm = routeInfo?.distanceKm || 0;
-  const distancePrice = Math.round(distanceKm * perKmRate);
+  const fare = isRental ? rentalEstimate(bookingService, bookingPkg, distanceKm) : null;
   const basePkgPrice = bookingPkg?.price ?? bookingService?.startingPrice ?? 349;
-  const tripTotal = isRental && distanceKm > 0 ? distancePrice : basePkgPrice;
+  const tripTotal = isRental ? fare.total : basePkgPrice;
   const originalPrice = tripTotal ? Math.round(tripTotal * 1.25) : null;
 
   // Format duration
@@ -70,7 +69,6 @@ const BookingCard = ({ service, pkg, bookingService = service, bookingPkg = pkg 
     });
 
     if (isRental) {
-      params.set("perKmRate", perKmRate.toString());
       if (pickupName) params.set("pickup", pickupName);
       if (dropoffName) params.set("dropoff", dropoffName);
       if (pickup?.lat && pickup?.lon) {
@@ -177,9 +175,23 @@ const BookingCard = ({ service, pkg, bookingService = service, bookingPkg = pkg 
                 <span className="text-slate-600">{t("serviceDetail.booking.estDuration")}</span>
                 <span className="font-bold text-slate-900">{formatDuration(routeInfo.durationMin)}</span>
               </div>
+              {fare.includedKm > 0 && (
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-600">{t("serviceDetail.booking.packageIncludes", { km: fare.includedKm })}</span>
+                  <span className="font-bold text-slate-900">{formatPrice(fare.baseFare)}</span>
+                </div>
+              )}
+              {fare.extraKm > 0 && (
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-600">
+                    {t("serviceDetail.booking.extraKm", { km: fare.extraKm, rate: formatPrice(fare.extraKmRate) })}
+                  </span>
+                  <span className="font-bold text-slate-900">{formatPrice(fare.extraCharge)}</span>
+                </div>
+              )}
               <div className="flex items-center justify-between pt-1 border-t border-purple-200/60">
                 <span className="font-bold text-slate-900">{t("serviceDetail.booking.tripTotal")}</span>
-                <span className="text-base font-extrabold text-purple-700">{formatPrice(distancePrice)}</span>
+                <span className="text-base font-extrabold text-purple-700">{formatPrice(fare.total)}</span>
               </div>
             </div>
           )}

@@ -117,6 +117,10 @@ services:
       - key: RAZORPAY_WEBHOOK_SECRET
         sync: false
 
+      # "on" offers online prepayment; anything else = pay after service only
+      - key: ONLINE_PAYMENTS
+        value: "off"
+
       # Groq AI
       - key: GROQ_API_KEY
         sync: false
